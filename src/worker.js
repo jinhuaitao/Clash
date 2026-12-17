@@ -2817,6 +2817,8 @@ function nodeToYaml(node) {
       lines.push('  reality-opts:')
       lines.push(`    public-key: ${yq(node.publicKey)}`)
       if (node.shortId) lines.push(`    short-id: ${yq(node.shortId)}`)
+      // X25519MLKEM768 混合密钥交换：Mihomo 1.19.10+ 支持，旧客户端会忽略未知字段
+      lines.push('    support-x25519mlkem768: true')
     }
     if (node.fingerprint) lines.push(`  client-fingerprint: ${safeEnum(node.fingerprint, FINGERPRINTS, 'chrome')}`)
     return lines.join('\n')
