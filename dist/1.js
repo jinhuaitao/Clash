@@ -1,4 +1,4 @@
-/*! Transit Hub v2.10.0 | Cloudflare Worker | built 2026-11-11T23:52:09.488Z */
+/*! Transit Hub v2.10.0 | Cloudflare Worker | built 2026-12-17T11:16:46.107Z */
 export default {
   async fetch(request, env) {
     return await handleRequest(request, env)
@@ -4370,6 +4370,10 @@ html[data-theme="dark"] .status-dot {
               <div class="field-error" data-error="shortId"></div>
             </div>
           </div>
+          <div class="switch-row" id="mlkem-row">
+            <div class="switch-copy"><b>X25519MLKEM768</b><small>使用后量子混合密钥交换（需 Mihomo 1.19.10+，旧客户端自动忽略）</small></div>
+            <button type="button" class="switch" id="f-mlkem" role="switch" aria-checked="true" aria-label="X25519MLKEM768"></button>
+          </div>
           <div class="field-row" id="tls-fields">
             <div class="field">
               <label for="f-sni">SNI / 回落域名</label>
@@ -5333,6 +5337,7 @@ function thShareLines(nodes) {
     el.tagGrid = $('#tag-grid');
     el.realityRow = $('#reality-row');
     el.realityFields = $('#reality-fields');
+    el.mlkemRow = $('#mlkem-row');
     el.tlsFields = $('#tls-fields');
     el.flowField = $('#flow-field');
     el.wsFields = $('#ws-fields');
@@ -5406,6 +5411,7 @@ function thShareLines(nodes) {
     el.fieldReality = $('#f-reality');
     el.fieldPbk = $('#f-pbk');
     el.fieldSid = $('#f-sid');
+    el.fieldMlkem = $('#f-mlkem');
     el.fieldSni = $('#f-sni');
     el.fieldFp = $('#f-fp');
     el.fieldFlow = $('#f-flow');
@@ -9282,6 +9288,7 @@ function thShareLines(nodes) {
     setSwitch(el.fieldReality, false);
     setField(el.fieldPbk, preset.vlessPublicKey || '');
     setField(el.fieldSid, preset.vlessShortId || '');
+    setSwitch(el.fieldMlkem, true);
     setField(el.fieldSni, preset.vlessServername || '');
     setField(el.fieldFp, 'chrome');
     setField(el.fieldFlow, '');
@@ -9334,6 +9341,7 @@ function thShareLines(nodes) {
         setSwitch(el.fieldReality, !!node.reality);
         setField(el.fieldPbk, node.publicKey || '');
         setField(el.fieldSid, node.shortId || '');
+        setSwitch(el.fieldMlkem, node.supportX25519MLKEM768 !== false);
         setField(el.fieldSni, node.servername || '');
         setField(el.fieldFp, node.fingerprint || 'chrome');
         setField(el.fieldFlow, node.flow || '');
@@ -9405,6 +9413,7 @@ function thShareLines(nodes) {
       }
       var reality = getSwitch(el.fieldReality);
       el.realityFields.hidden = !reality;
+      el.mlkemRow.hidden = !reality;
       el.tlsFields.hidden = !(tls || reality);
       el.flowField.hidden = !(network === 'tcp' && (tls || reality));
       el.wsFields.hidden = network !== 'ws';
@@ -9585,6 +9594,7 @@ function thShareLines(nodes) {
       if (reality) {
         node.publicKey = requiredError(el.fieldPbk.value, 'publicKey', 'Reality 公钥', 128, errors);
         node.shortId = optionalError(el.fieldSid.value, 'shortId', 'Reality Short ID', 32, errors);
+        node.supportX25519MLKEM768 = getSwitch(el.fieldMlkem);
       }
       node.flow = network === 'tcp' && (node.tls || reality) ? (el.fieldFlow.value || '') : '';
       node.fingerprint = el.fieldFp.value || 'chrome';
@@ -12534,6 +12544,8 @@ function validateNodes(input, options = {}) {
       if (reality) {
         node.publicKey = requireString(raw.publicKey, 'publicKey', 'Reality 公钥', 128)
         node.shortId = optionalString(raw.shortId, 'shortId', 'Reality Short ID', 32)
+        // 默认开启 X25519MLKEM768 混合密钥交换；显式 false 才关闭
+        node.supportX25519MLKEM768 = boolValue(raw.supportX25519MLKEM768, true)
       }
       node.flow = ['', 'xtls-rprx-vision'].includes(raw.flow) ? raw.flow || '' : ''
       node.fingerprint = allowedFingerprints.includes(raw.fingerprint) ? raw.fingerprint : 'chrome'
@@ -13661,6 +13673,8 @@ function nodeToYaml(node) {
       lines.push('  reality-opts:')
       lines.push(`    public-key: ${yq(node.publicKey)}`)
       if (node.shortId) lines.push(`    short-id: ${yq(node.shortId)}`)
+      // X25519MLKEM768 混合密钥交换：Mihomo 1.19.10+ 支持，旧客户端会忽略未知字段
+      if (node.supportX25519MLKEM768 !== false) lines.push('    support-x25519mlkem768: true')
     }
     if (node.fingerprint) lines.push(`  client-fingerprint: ${safeEnum(node.fingerprint, FINGERPRINTS, 'chrome')}`)
     return lines.join('\n')

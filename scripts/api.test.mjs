@@ -454,6 +454,10 @@ group('YAML 注入与脏数据兜底')
   res = await call(env, '/?token=' + SUB_TOKEN)
   check('Reality 缺公钥跳过', !res.body.includes('public-key: "undefined"') && !res.body.includes('HK-01'))
 
+  inject({ ...fullNodes()[0], supportX25519MLKEM768: false })
+  res = await call(env, '/?token=' + SUB_TOKEN)
+  check('关闭 X25519MLKEM768 时不输出该字段', res.body.includes('"HK-01"') && !res.body.includes('support-x25519mlkem768'))
+
   inject(ssNode({ id: 'a', name: 'No-Pass', password: undefined }))
   res = await call(env, '/?token=' + SUB_TOKEN)
   check('缺密码跳过', !res.body.includes('password: "undefined"'))

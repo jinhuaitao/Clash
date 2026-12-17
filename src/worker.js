@@ -1690,6 +1690,8 @@ function validateNodes(input, options = {}) {
       if (reality) {
         node.publicKey = requireString(raw.publicKey, 'publicKey', 'Reality 公钥', 128)
         node.shortId = optionalString(raw.shortId, 'shortId', 'Reality Short ID', 32)
+        // 默认开启 X25519MLKEM768 混合密钥交换；显式 false 才关闭
+        node.supportX25519MLKEM768 = boolValue(raw.supportX25519MLKEM768, true)
       }
       node.flow = ['', 'xtls-rprx-vision'].includes(raw.flow) ? raw.flow || '' : ''
       node.fingerprint = allowedFingerprints.includes(raw.fingerprint) ? raw.fingerprint : 'chrome'
@@ -2818,7 +2820,7 @@ function nodeToYaml(node) {
       lines.push(`    public-key: ${yq(node.publicKey)}`)
       if (node.shortId) lines.push(`    short-id: ${yq(node.shortId)}`)
       // X25519MLKEM768 混合密钥交换：Mihomo 1.19.10+ 支持，旧客户端会忽略未知字段
-      lines.push('    support-x25519mlkem768: true')
+      if (node.supportX25519MLKEM768 !== false) lines.push('    support-x25519mlkem768: true')
     }
     if (node.fingerprint) lines.push(`  client-fingerprint: ${safeEnum(node.fingerprint, FINGERPRINTS, 'chrome')}`)
     return lines.join('\n')

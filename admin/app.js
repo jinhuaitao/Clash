@@ -488,6 +488,7 @@
     el.tagGrid = $('#tag-grid');
     el.realityRow = $('#reality-row');
     el.realityFields = $('#reality-fields');
+    el.mlkemRow = $('#mlkem-row');
     el.tlsFields = $('#tls-fields');
     el.flowField = $('#flow-field');
     el.wsFields = $('#ws-fields');
@@ -561,6 +562,7 @@
     el.fieldReality = $('#f-reality');
     el.fieldPbk = $('#f-pbk');
     el.fieldSid = $('#f-sid');
+    el.fieldMlkem = $('#f-mlkem');
     el.fieldSni = $('#f-sni');
     el.fieldFp = $('#f-fp');
     el.fieldFlow = $('#f-flow');
@@ -4437,6 +4439,7 @@
     setSwitch(el.fieldReality, false);
     setField(el.fieldPbk, preset.vlessPublicKey || '');
     setField(el.fieldSid, preset.vlessShortId || '');
+    setSwitch(el.fieldMlkem, true);
     setField(el.fieldSni, preset.vlessServername || '');
     setField(el.fieldFp, 'chrome');
     setField(el.fieldFlow, '');
@@ -4489,6 +4492,7 @@
         setSwitch(el.fieldReality, !!node.reality);
         setField(el.fieldPbk, node.publicKey || '');
         setField(el.fieldSid, node.shortId || '');
+        setSwitch(el.fieldMlkem, node.supportX25519MLKEM768 !== false);
         setField(el.fieldSni, node.servername || '');
         setField(el.fieldFp, node.fingerprint || 'chrome');
         setField(el.fieldFlow, node.flow || '');
@@ -4560,6 +4564,7 @@
       }
       var reality = getSwitch(el.fieldReality);
       el.realityFields.hidden = !reality;
+      el.mlkemRow.hidden = !reality;
       el.tlsFields.hidden = !(tls || reality);
       el.flowField.hidden = !(network === 'tcp' && (tls || reality));
       el.wsFields.hidden = network !== 'ws';
@@ -4740,6 +4745,7 @@
       if (reality) {
         node.publicKey = requiredError(el.fieldPbk.value, 'publicKey', 'Reality 公钥', 128, errors);
         node.shortId = optionalError(el.fieldSid.value, 'shortId', 'Reality Short ID', 32, errors);
+        node.supportX25519MLKEM768 = getSwitch(el.fieldMlkem);
       }
       node.flow = network === 'tcp' && (node.tls || reality) ? (el.fieldFlow.value || '') : '';
       node.fingerprint = el.fieldFp.value || 'chrome';
