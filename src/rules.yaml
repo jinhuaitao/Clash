@@ -397,6 +397,10 @@ rules:
   - DOMAIN-KEYWORD,google,ⒼGoogle
   - DOMAIN-KEYWORD,businessmessages,ⒼGoogle
   - DOMAIN-KEYWORD,chrome,ⒼGoogle
+  - DOMAIN-SUFFIX,muse.ai,ⒼGoogle
+  - DOMAIN-SUFFIX,museai.com,ⒼGoogle
+  - DOMAIN-SUFFIX,ecto1.ai,ⒼGoogle
+  - DOMAIN-SUFFIX,meta.com,ⒼGoogle
 
   # Telegram
   - DOMAIN-KEYWORD,telegram,📲 电报信息
