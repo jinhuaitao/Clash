@@ -518,6 +518,91 @@ group('rule-providers 镜像')
   check('留空即恢复默认 CDN', (await call(env, '/?token=' + SUB_TOKEN)).body.includes('https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt'))
 }
 
+group('自定义分流规则')
+{
+  const env = makeEnv()
+  const token = await initConsole(env)
+  const nodes = [ssNode({ id: 'n_a', name: 'A-01', groupId: 'hk' })]
+  await putConfig(env, token, { rev: 0, nodes, authToken: SUB_TOKEN })
+
+  const initial = await getConfig(env, token)
+  eq('默认规则结构', JSON.stringify(initial.body.config.rules), JSON.stringify({ position: 'prepend', custom: [] }))
+  eq('meta 下发可用规则集', initial.body.meta.ruleProviders.includes('gfw'), true)
+  eq('meta 下发规则上限', initial.body.meta.maxCustomRules, 200)
+
+  const rules = {
+    position: 'prepend',
+    custom: [
+      'DOMAIN-SUFFIX,Example.COM,🌍选择节点',
+      'IP-CIDR,1.2.3.0/24,DIRECT,no-resolve',
+      'DOMAIN-KEYWORD,google,🇭🇰港台节点',
+      'RULE-SET,gfw,REJECT',
+      'GEOIP,CN,DIRECT,no-resolve',
+      'NETWORK,udp,REJECT',
+      'DST-PORT,8443-8444,REJECT',
+    ],
+  }
+  const saved = await putConfig(env, token, { rev: await currentRev(env, token), nodes, rules })
+  eq('保存自定义规则 200', saved.status, 200)
+  eq('域名规则归一为小写', saved.body.config.rules.custom[0], 'DOMAIN-SUFFIX,example.com,🌍选择节点')
+  eq('规则顺序原样保留', saved.body.config.rules.custom.length, 7)
+
+  const sub = await call(env, '/?token=' + SUB_TOKEN)
+  const section = sub.body.slice(sub.body.indexOf('\nrules:\n'))
+  const expectedHead = '\nrules:\n' + rules.custom.map(rule => '  - ' + rule).join('\n').replace('Example.COM', 'example.com') + '\n  - RULE-SET,applications,DIRECT\n'
+  check('优先匹配紧跟 rules: 之后', section.startsWith(expectedHead), section.slice(0, 320))
+  check('自定义规则排在内置规则之前', section.indexOf('DOMAIN-SUFFIX,example.com') < section.indexOf('RULE-SET,applications'))
+  check('MATCH 仍在末尾', /  - MATCH,🌍选择节点\s*$/.test(sub.body))
+
+  // 兜底位置：插在 MATCH 之前、内置规则之后
+  await putConfig(env, token, { rev: await currentRev(env, token), nodes, rules: { position: 'append', custom: ['DOMAIN,blocked.example.com,REJECT'] } })
+  const appended = await call(env, '/?token=' + SUB_TOKEN)
+  const blockIdx = appended.body.indexOf('  - DOMAIN,blocked.example.com,REJECT')
+  check('兜底规则插在 MATCH 之前',
+    blockIdx !== -1 && appended.body.slice(blockIdx).startsWith('  - DOMAIN,blocked.example.com,REJECT\n  - MATCH,'),
+    appended.body.slice(blockIdx, blockIdx + 90))
+  check('兜底规则仍在内置规则之后', appended.body.indexOf('DOMAIN,blocked.example.com') > appended.body.indexOf('RULE-SET,applications'))
+
+  // 只改节点 / 设置时 rules 不被清空
+  await putConfig(env, token, { rev: await currentRev(env, token), nodes })
+  eq('未提交 rules 时保留现有规则', (await getConfig(env, token)).body.config.rules.custom[0], 'DOMAIN,blocked.example.com,REJECT')
+
+  // 写路径严格校验
+  const bad = async payload => putConfig(env, token, { rev: await currentRev(env, token), nodes, rules: payload })
+  const badType = await bad({ position: 'prepend', custom: ['MATCH,🌍选择节点'] })
+  eq('自定义 MATCH 被拒', badType.status, 400)
+  eq('规则错误定位到 customRules', badType.body.field, 'customRules')
+  eq('未知策略被拒', (await bad({ position: 'prepend', custom: ['DOMAIN,example.com,不存在的组'] })).status, 400)
+  eq('非法 IPv4 网段被拒', (await bad({ position: 'prepend', custom: ['IP-CIDR,999.1.1.0/24,DIRECT'] })).status, 400)
+  eq('非法端口被拒', (await bad({ position: 'prepend', custom: ['DST-PORT,70000,DIRECT'] })).status, 400)
+  eq('不存在的规则集被拒', (await bad({ position: 'prepend', custom: ['RULE-SET,unknown,DIRECT'] })).status, 400)
+  eq('非 IP 规则带 no-resolve 被拒', (await bad({ position: 'prepend', custom: ['DOMAIN,example.com,DIRECT,no-resolve'] })).status, 400)
+  eq('换行注入被拒', (await bad({ position: 'prepend', custom: ['DOMAIN,example.com,DIRECT\n  - MATCH,DIRECT'] })).status, 400)
+  eq('引号注入被拒', (await bad({ position: 'prepend', custom: ['DOMAIN,"example.com",DIRECT'] })).status, 400)
+  eq('重复规则被拒', (await bad({ position: 'prepend', custom: ['DOMAIN,a.example.com,DIRECT', 'DOMAIN,a.example.com,DIRECT'] })).status, 400)
+  eq('非法位置被拒', (await bad({ position: 'middle', custom: [] })).status, 400)
+  eq('超过上限被拒', (await bad({ position: 'prepend', custom: Array.from({ length: 201 }, (_, i) => `DOMAIN,d${i}.example.com,DIRECT`) })).status, 400)
+
+  // 读路径 / 渲染路径兜底：策略被删掉的规则跳过，不拖垮整份订阅
+  const raw = JSON.parse(env.data.get('config'))
+  raw.rules = { position: 'prepend', custom: ['DOMAIN,stale.example.com,已删除分组', 'DOMAIN,keep.example.com,DIRECT'] }
+  env.data.set('config', JSON.stringify(raw))
+  const stale = await call(env, '/?token=' + SUB_TOKEN)
+  eq('引用不存在策略的规则不拖垮订阅', stale.status, 200)
+  check('不存在策略的规则被跳过', !stale.body.includes('stale.example.com') && stale.body.includes('DOMAIN,keep.example.com,DIRECT'))
+  eq('读配置仍保留原规则（不静默丢失）', (await getConfig(env, token)).body.config.rules.custom.length, 2)
+
+  // 镜像替换与自定义规则共存
+  await putConfig(env, token, {
+    rev: await currentRev(env, token), nodes, providerBase: 'https://rules.example.com/clash',
+    rules: { position: 'prepend', custom: ['RULE-SET,gfw,DIRECT'] },
+  })
+  const mirrored = await call(env, '/?token=' + SUB_TOKEN)
+  check('镜像与自定义规则同时生效',
+    mirrored.body.includes('https://rules.example.com/clash/gfw.txt') && mirrored.body.includes('  - RULE-SET,gfw,DIRECT\n'))
+  flushLogs('custom-rules')
+}
+
 group('证书校验默认值')
 {
   const env = makeEnv()

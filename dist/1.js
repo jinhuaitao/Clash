@@ -1,4 +1,4 @@
-/*! Transit Hub v2.10.0 | Cloudflare Worker | built 2026-12-17T11:16:46.107Z */
+/*! Transit Hub v2.10.0 | Cloudflare Worker | built 2026-12-28T23:46:41.343Z */
 export default {
   async fetch(request, env) {
     return await handleRequest(request, env)
@@ -548,6 +548,10 @@ rules:
   - DOMAIN-KEYWORD,google,ⒼGoogle
   - DOMAIN-KEYWORD,businessmessages,ⒼGoogle
   - DOMAIN-KEYWORD,chrome,ⒼGoogle
+  - DOMAIN-SUFFIX,muse.ai,ⒼGoogle
+  - DOMAIN-SUFFIX,museai.com,ⒼGoogle
+  - DOMAIN-SUFFIX,ecto1.ai,ⒼGoogle
+  - DOMAIN-SUFFIX,meta.com,ⒼGoogle
 
   # Telegram
   - DOMAIN-KEYWORD,telegram,📲 电报信息
@@ -3355,6 +3359,109 @@ html[data-theme="dark"] .status-dot {
   0%, 100% { background: transparent; box-shadow: none; }
   50% { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 }
+
+/* ---------- 18. 分流编辑（自定义 rules 段） ---------- */
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.rules-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.rules-form { padding: 18px 20px; }
+.rules-panel { padding: 18px 20px; }
+.rules-form .section-head { margin-bottom: 12px; }
+.rules-form .field { margin-bottom: 0; }
+.rules-form .field-row { gap: 12px; margin-bottom: 12px; }
+.rules-form .switch-row { margin: 0 0 12px; }
+.rules-form .field-error:not(:empty) { display: block; margin-top: 6px; }
+.rules-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 4px;
+}
+.rules-form-foot .field-hint { flex: 1; min-width: 220px; margin: 0; }
+.rules-form-actions { display: flex; gap: 8px; }
+
+.rule-list { display: flex; flex-direction: column; gap: 8px; }
+.rule-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--panel-soft);
+  transition: border-color .14s ease, background .14s ease;
+}
+.rule-card:hover { border-color: var(--line-3); background: var(--panel); }
+.rule-card.is-editing { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.rule-card.is-invalid { border-color: color-mix(in srgb, var(--warning) 40%, var(--line)); background: var(--warning-soft); }
+.rule-index {
+  flex: none;
+  width: 22px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  text-align: right;
+}
+.rule-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rule-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rule-code {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rule-sub { font-size: 10.5px; color: var(--faint); line-height: 1.5; }
+.rule-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.rule-actions .btn { height: 28px; padding: 0 9px; font-size: 11px; gap: 4px; }
+.rule-actions .icon-btn { width: 28px; height: 28px; }
+.rule-actions .icon-btn .icon { width: 14px; height: 14px; }
+.rule-delete { color: var(--faint); }
+.rule-delete:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger-ink); }
+.rule-empty { padding: 34px 16px 38px; }
+
+.group-badge.is-warn {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+}
+
+.rule-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rule-tips li { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.rule-tips b { font-weight: 600; color: var(--text-2); }
+.rule-tips code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-2);
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--panel-inset);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .rules-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .rules-form .field-row { grid-template-columns: 1fr; }
+  .rule-card { flex-wrap: wrap; }
+  .rule-actions { width: 100%; justify-content: flex-end; padding-left: 32px; }
+}
 </style>
 <script nonce="__CSP_NONCE__">
 (function () {
@@ -3559,6 +3666,9 @@ html[data-theme="dark"] .status-dot {
       </button>
       <button class="nav-item" type="button" data-view="groups" aria-label="分组管理">
         <svg class="icon"><use href="#i-layers"></use></svg><span class="nav-text">分组管理</span>
+      </button>
+      <button class="nav-item" type="button" data-view="rules" aria-label="分流编辑" data-owner-only>
+        <svg class="icon"><use href="#i-route"></use></svg><span class="nav-text">分流编辑</span><span class="nav-badge" id="nav-rule-count" hidden>0</span>
       </button>
       <button class="nav-item" type="button" data-view="preview" aria-label="订阅预览">
         <svg class="icon"><use href="#i-code"></use></svg><span class="nav-text">订阅预览</span>
@@ -3969,6 +4079,146 @@ html[data-theme="dark"] .status-dot {
             <div class="group-empty">正在载入分组…</div>
           </div>
         </section>
+      </section>
+
+      <section class="view" data-view-panel="rules" hidden>
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Routing</span>
+            <h1>分流编辑</h1>
+            <p class="page-sub">自定义规则会写入订阅的 rules 段：优先匹配的规则排在内置规则之前，兜底规则排在 MATCH 之前；保存后客户端下次刷新即可生效。</p>
+          </div>
+          <div class="page-actions">
+            <span class="soft-pill" id="rules-summary">0 条自定义规则</span>
+            <button class="btn btn-secondary" type="button" id="rules-preview"><svg class="icon"><use href="#i-code"></use></svg>查看订阅</button>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rules-col">
+            <form class="panel rules-form" id="rule-form" novalidate>
+              <div class="section-head">
+                <h3 id="rule-form-title">添加规则</h3>
+                <p id="rule-form-sub">选择类型、填写匹配内容并指定命中策略，保存后立即写入订阅。</p>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rule-type">规则类型</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-type">
+                      <option value="DOMAIN-SUFFIX">DOMAIN-SUFFIX · 域名及其子域</option>
+                      <option value="DOMAIN">DOMAIN · 精确匹配域名</option>
+                      <option value="DOMAIN-KEYWORD">DOMAIN-KEYWORD · 域名关键字</option>
+                      <option value="IP-CIDR">IP-CIDR · IPv4 网段</option>
+                      <option value="IP-CIDR6">IP-CIDR6 · IPv6 网段</option>
+                      <option value="GEOIP">GEOIP · 国家 / 地区</option>
+                      <option value="RULE-SET">RULE-SET · 内置规则集</option>
+                      <option value="DST-PORT">DST-PORT · 目标端口</option>
+                      <option value="SRC-PORT">SRC-PORT · 源端口</option>
+                      <option value="PROCESS-NAME">PROCESS-NAME · 进程名</option>
+                      <option value="NETWORK">NETWORK · 传输协议</option>
+                    </select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="rule-value">匹配内容</label>
+                  <input id="rule-value" maxlength="253" placeholder="example.com" autocomplete="off" spellcheck="false">
+                  <div class="field-error" data-rule-error="ruleValue"></div>
+                  <div class="field-hint" id="rule-value-hint">匹配 example.com 及其所有子域名。</div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rule-policy">命中策略</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-policy"></select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                  <div class="field-error" data-rule-error="rulePolicy"></div>
+                </div>
+                <div class="field">
+                  <label for="rule-position">生效位置</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-position">
+                      <option value="prepend">优先匹配 · 写在 rules 段最前面</option>
+                      <option value="append">兜底匹配 · 写在 MATCH 之前</option>
+                    </select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                  <div class="field-hint" id="rule-position-hint">自定义规则排在所有内置规则之前，命中后不再继续匹配。</div>
+                </div>
+              </div>
+              <div class="switch-row" id="rule-no-resolve-row" hidden>
+                <div class="switch-copy"><b>跳过 DNS 解析（no-resolve）</b><small>只按 IP 匹配，不触发本地 DNS 查询；适用于网段与 GEOIP 规则。</small></div>
+                <button type="button" class="switch" id="rule-no-resolve" role="switch" aria-checked="false" aria-label="跳过 DNS 解析"></button>
+              </div>
+              <div class="form-error form-error-block" id="rule-form-error" hidden></div>
+              <div class="rules-form-foot">
+                <span class="field-hint">规则按列表顺序自上而下匹配；同一请求命中多条时，只有最靠前的一条生效。</span>
+                <div class="rules-form-actions">
+                  <button class="btn btn-quiet" type="button" id="rule-cancel" hidden>取消编辑</button>
+                  <button class="btn btn-primary" type="submit" id="rule-save">
+                    <span class="spinner" id="rule-save-spinner" hidden></span><span class="btn-label" id="rule-save-label">添加规则</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <section class="panel rules-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>自定义规则</h3>
+                  <p id="rule-list-sub">按顺序生效，越靠前优先级越高；可用上下箭头调整顺序。</p>
+                </div>
+                <span class="soft-pill" id="rule-count-pill">0 条</span>
+              </div>
+              <div class="rule-list" id="rule-list"></div>
+              <div class="empty rule-empty" id="rule-empty" hidden>
+                <span class="empty-art"><svg viewBox="0 0 120 90" fill="none">
+                  <circle cx="22" cy="24" r="7" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                  <circle cx="98" cy="66" r="7" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                  <path d="M29 27h26a16 16 0 0 1 0 32h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".35"/>
+                  <path d="m62 51 8 8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
+                </svg></span>
+                <h3>还没有自定义规则</h3>
+                <p>在上方填写第一条规则，例如让某个域名固定走指定分组。</p>
+              </div>
+            </section>
+          </div>
+
+          <aside class="rules-col">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>内置分流</h3>
+                  <p>始终保留在订阅里，自定义规则只能插在它们前面或 MATCH 之前。</p>
+                </div>
+              </div>
+              <ul class="kv-list">
+                <li><span class="kv-key"><svg class="icon"><use href="#i-shield"></use></svg>规则集</span><span class="kv-val">applications / private / reject 等</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-globe"></use></svg>地区直连</span><span class="kv-val">GEOIP LAN / CN</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-route"></use></svg>大陆站点</span><span class="kv-val">数百条域名与网段</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-zap"></use></svg>应用分流</span><span class="kv-val">ChatGPT / Google / YouTube / Telegram</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-layers"></use></svg>兜底</span><span class="kv-val">MATCH → 🌍选择节点</span></li>
+              </ul>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>写法提示</h3>
+                  <p>控制台会按类型生成规则并校验格式，无需手写逗号。</p>
+                </div>
+              </div>
+              <ul class="rule-tips">
+                <li><b>让域名固定走某个分组</b><code>DOMAIN-SUFFIX,example.com,🌍选择节点</code></li>
+                <li><b>让网段直连且不解析 DNS</b><code>IP-CIDR,10.0.0.0/8,DIRECT,no-resolve</code></li>
+                <li><b>按端口拒绝</b><code>DST-PORT,8443,REJECT</code></li>
+                <li><b>引用内置规则集</b><code>RULE-SET,gfw,🌍选择节点</code></li>
+              </ul>
+            </section>
+          </aside>
+        </div>
       </section>
 
       <section class="view" data-view-panel="preview" hidden>
@@ -4929,6 +5179,31 @@ function thShareLines(nodes) {
     uri: { label: 'URI 列表', hint: '纯文本分享链接，便于调试或二次导入', note: 'URI 列表 · 包含访问令牌，请妥善保管' }
   };
 
+  /* 分流编辑：自定义 rules 段。类型白名单与 Worker 的 CUSTOM_RULE_TYPES 保持一致；
+     hint / placeholder 只服务表单提示，最终校验仍以 Worker 为准。 */
+  var RULE_TYPES = [
+    { value: 'DOMAIN-SUFFIX', label: '域名及其子域', placeholder: 'example.com', hint: '匹配 example.com 及其所有子域名。', noResolve: false },
+    { value: 'DOMAIN', label: '精确匹配域名', placeholder: 'www.example.com', hint: '只匹配完全相同的域名。', noResolve: false },
+    { value: 'DOMAIN-KEYWORD', label: '域名关键字', placeholder: 'google', hint: '域名中包含该关键字即命中，范围较宽，请谨慎使用。', noResolve: false },
+    { value: 'IP-CIDR', label: 'IPv4 网段', placeholder: '1.2.3.0/24', hint: 'CIDR 写法，例如 10.0.0.0/8；可勾选 no-resolve 跳过 DNS 解析。', noResolve: true },
+    { value: 'IP-CIDR6', label: 'IPv6 网段', placeholder: '2001:db8::/32', hint: 'IPv6 CIDR 写法，例如 2001:db8::/32；可勾选 no-resolve。', noResolve: true },
+    { value: 'GEOIP', label: '国家 / 地区', placeholder: 'CN', hint: '两位国家/地区代码（如 CN、US）或 LAN；可勾选 no-resolve。', noResolve: true },
+    { value: 'RULE-SET', label: '内置规则集', placeholder: 'gfw', hint: '引用内置 rule-providers 规则集，例如 gfw、cncidr、reject。', noResolve: false },
+    { value: 'DST-PORT', label: '目标端口', placeholder: '443', hint: '单个端口或范围，例如 443 或 8000-9000。', noResolve: false },
+    { value: 'SRC-PORT', label: '源端口', placeholder: '443', hint: '单个端口或范围，例如 443 或 8000-9000。', noResolve: false },
+    { value: 'PROCESS-NAME', label: '进程名', placeholder: 'Telegram.exe', hint: '客户端进程名，例如 Telegram.exe；仅部分桌面客户端支持。', noResolve: false },
+    { value: 'NETWORK', label: '传输协议', placeholder: 'udp', hint: '只填 tcp 或 udp。', noResolve: false }
+  ];
+  var RULE_TYPE_MAP = {};
+  RULE_TYPES.forEach(function (item) { RULE_TYPE_MAP[item.value] = item; });
+  var RULE_POSITIONS = ['prepend', 'append'];
+  var MAX_CUSTOM_RULES = 200;
+  var RULE_TEXT_MAX = 256;
+  var BUILTIN_POLICIES = ['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'];
+  var RULE_HOST_RE = /^(?=.{1,253}$)(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\\.)*[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$/;
+  /* 规则集名单优先读 meta.ruleProviders；旧版 Worker 没有该字段时用内置兜底 */
+  var RULE_PROVIDER_FALLBACK = ['reject', 'icloud', 'apple', 'direct', 'private', 'gfw', 'tld-not-cn', 'cncidr', 'lancidr', 'applications'];
+
   var RESERVED_NAMES = new Set([
     MAIN_GROUP, '🇺🇸欧美节点', '🇯🇵日韩节点', '🇭🇰港台节点', '📶中转节点',
     '💬ChatGPT', 'ⒼGoogle', '📺YOUTUBE', '📲 电报信息',
@@ -4954,6 +5229,7 @@ function thShareLines(nodes) {
     overview: '概览',
     nodes: '节点管理',
     groups: '分组管理',
+    rules: '分流编辑',
     preview: '订阅预览',
     users: '用户管理',
     settings: '设置'
@@ -4990,6 +5266,9 @@ function thShareLines(nodes) {
     diagIssues: [],
     groupFormId: null,
     groupBusy: false,
+    /* 分流编辑：ruleEditIndex 指向正在编辑的自定义规则下标，-1 表示新增 */
+    ruleEditIndex: -1,
+    ruleBusy: false,
     preview: '',
     previewDirty: true,
     previewLoading: false,
@@ -5305,6 +5584,30 @@ function thShareLines(nodes) {
     el.groupCancel = $('#group-cancel');
     el.groupSummary = $('#group-summary');
     el.groupsSub = $('#groups-sub');
+
+    el.rulesSummary = $('#rules-summary');
+    el.rulesPreview = $('#rules-preview');
+    el.navRuleCount = $('#nav-rule-count');
+    el.ruleForm = $('#rule-form');
+    el.ruleFormTitle = $('#rule-form-title');
+    el.ruleFormSub = $('#rule-form-sub');
+    el.ruleType = $('#rule-type');
+    el.ruleValue = $('#rule-value');
+    el.ruleValueHint = $('#rule-value-hint');
+    el.rulePolicy = $('#rule-policy');
+    el.rulePosition = $('#rule-position');
+    el.rulePositionHint = $('#rule-position-hint');
+    el.ruleNoResolveRow = $('#rule-no-resolve-row');
+    el.ruleNoResolve = $('#rule-no-resolve');
+    el.ruleFormError = $('#rule-form-error');
+    el.ruleCancel = $('#rule-cancel');
+    el.ruleSave = $('#rule-save');
+    el.ruleSaveSpinner = $('#rule-save-spinner');
+    el.ruleSaveLabel = $('#rule-save-label');
+    el.ruleList = $('#rule-list');
+    el.ruleEmpty = $('#rule-empty');
+    el.ruleListSub = $('#rule-list-sub');
+    el.ruleCountPill = $('#rule-count-pill');
 
     el.heroAdd = $('#hero-add');
     el.heroPreview = $('#hero-preview');
@@ -5886,6 +6189,8 @@ function thShareLines(nodes) {
     state.subFormat = 'clash';
     state.diagFocus = null;
     state.diagIssues = [];
+    state.ruleEditIndex = -1;
+    state.ruleBusy = false;
     state.cmdQuery = '';
     state.cmdIndex = 0;
     state.cmdItems = [];
@@ -6081,6 +6386,7 @@ function thShareLines(nodes) {
     renderOverview();
     renderNodeList();
     renderGroups();
+    renderRules();
     renderSubUrls();
     renderPreviewFormatUi();
     renderPreviewGroups();
@@ -6417,6 +6723,12 @@ function thShareLines(nodes) {
     }
     if (meta.authSource === 'environment') {
       add('info', '订阅令牌来自环境变量', '在设置页生成令牌后可由控制台统一管理，轮换无需重新部署。', { label: '去设置', target: 'settings' });
+    }
+    var staleRules = customRules().filter(function (rule) {
+      return !rulePolicyExists(splitRule(rule).policy);
+    });
+    if (staleRules.length) {
+      add('warn', staleRules.length + ' 条分流规则引用了不存在的策略', '分组改名或删除后这些规则会被跳过，到分流编辑里重新指定命中策略即可恢复。', { label: '去分流编辑', target: 'rules' });
     }
     return issues;
   }
@@ -7003,9 +7315,23 @@ function thShareLines(nodes) {
       list.push(patch);
     }
 
+    /* 分组改名时同步改写引用它的自定义规则：否则规则里的旧策略名会被渲染层跳过，
+       用户看到的就是「改了个名字，分流规则悄悄失效了」 */
+    var rulesPatch = null;
+    if (editing) {
+      var previous = groupById(editing);
+      if (previous && previous.name !== name) {
+        var currentRules = customRules();
+        var mappedRules = currentRules.map(function (rule) { return retargetRule(rule, previous.name, name); });
+        if (mappedRules.join('\\n') !== currentRules.join('\\n')) {
+          rulesPatch = { position: rulesPosition(), custom: mappedRules };
+        }
+      }
+    }
     setGroupBusy(true);
     var ok = await saveNodes(nodes(), {
       groups: list,
+      rules: rulesPatch,
       successMessage: editing ? '分组已更新' : '已创建分组「' + name + '」',
       rerenderOnError: true
     });
@@ -7038,13 +7364,20 @@ function thShareLines(nodes) {
     var group = groupById(id);
     if (!group || !isOwnGroup(id) || !ensureWritable() || state.mutating) return;
     var members = nodes().filter(function (node) { return nodeGroupId(node) === id; });
+    var linkedRules = customRules().filter(function (rule) { return splitRule(rule).policy === group.name; }).length;
+    var segments = [
+      { text: isOwner() ? '策略组会从订阅中移除；其中的 ' : '策略组会从你的订阅中移除；其中的 ' },
+      { strong: true, text: String(members.length) + ' 个节点' },
+      { text: ' 不会被删除，而是变成「未分组」，只出现在 🌍选择节点 里。' }
+    ];
+    if (linkedRules) {
+      segments.push({ text: '另有 ' });
+      segments.push({ strong: true, text: linkedRules + ' 条分流规则' });
+      segments.push({ text: ' 指向该分组，删除后会被跳过，可在分流编辑里改选其他策略。' });
+    }
     openConfirm({
       title: '删除分组「' + group.name + '」？',
-      segments: [
-        { text: isOwner() ? '策略组会从订阅中移除；其中的 ' : '策略组会从你的订阅中移除；其中的 ' },
-        { strong: true, text: String(members.length) + ' 个节点' },
-        { text: ' 不会被删除，而是变成「未分组」，只出现在 🌍选择节点 里。' }
-      ],
+      segments: segments,
       okLabel: '删除分组',
       danger: true,
       onOk: function () { return doDeleteGroup(id); }
@@ -7088,6 +7421,502 @@ function thShareLines(nodes) {
     state.filterGroup = value;
     if (el.filterGroup) el.filterGroup.value = value;
     switchView('nodes');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* rules（分流编辑）                                                   */
+  /* ------------------------------------------------------------------ */
+
+  function customRules() {
+    var rules = state.config && state.config.rules;
+    return rules && Array.isArray(rules.custom) ? rules.custom.slice() : [];
+  }
+
+  function rulesPosition() {
+    var rules = state.config && state.config.rules;
+    return rules && rules.position === 'append' ? 'append' : 'prepend';
+  }
+
+  function ruleProviders() {
+    var list = state.meta && state.meta.ruleProviders;
+    return Array.isArray(list) && list.length ? list : RULE_PROVIDER_FALLBACK;
+  }
+
+  function ruleLimit() {
+    var max = state.meta && Number(state.meta.maxCustomRules);
+    return Number.isFinite(max) && max > 0 ? max : MAX_CUSTOM_RULES;
+  }
+
+  function rulePolicyNames() {
+    var names = BUILTIN_POLICIES.slice();
+    names.push(MAIN_GROUP);
+    APP_GROUPS.forEach(function (app) { names.push(app.name); });
+    groups().forEach(function (group) { names.push(group.name); });
+    return names;
+  }
+
+  function rulePolicyExists(policy) {
+    return !!policy && rulePolicyNames().indexOf(policy) !== -1;
+  }
+
+  function splitRule(rule) {
+    var parts = String(rule || '').split(',');
+    return {
+      type: parts[0] || '',
+      value: parts[1] || '',
+      policy: parts[2] || '',
+      noResolve: parts[3] === 'no-resolve'
+    };
+  }
+
+  function joinRule(type, value, policy, noResolve) {
+    return [type, value, policy].concat(noResolve ? ['no-resolve'] : []).join(',');
+  }
+
+  function retargetRule(rule, from, to) {
+    var parts = splitRule(rule);
+    if (parts.policy !== from) return rule;
+    return joinRule(parts.type, parts.value, to, parts.noResolve);
+  }
+
+  /* ---- 前端校验：与 Worker 的 checkCustomRule 保持同一套规则，先给即时反馈 ---- */
+
+  function validIPv4(value) {
+    var parts = value.split('.');
+    if (parts.length !== 4) return false;
+    return parts.every(function (part) {
+      return /^(?:0|[1-9]\\d{0,2})$/.test(part) && Number(part) <= 255;
+    });
+  }
+
+  function validIPv6(value) {
+    if (!/^[0-9A-Fa-f:]+$/.test(value)) return false;
+    var gap = value.indexOf('::');
+    if (gap !== -1 && value.indexOf('::', gap + 1) !== -1) return false;
+    var sides = gap === -1 ? [value] : [value.slice(0, gap), value.slice(gap + 2)];
+    var count = 0;
+    for (var i = 0; i < sides.length; i++) {
+      var side = sides[i];
+      if (!side) continue;
+      var groupsList = side.split(':');
+      for (var j = 0; j < groupsList.length; j++) {
+        if (!/^[0-9A-Fa-f]{1,4}$/.test(groupsList[j])) return false;
+        count += 1;
+      }
+    }
+    return gap === -1 ? count === 8 : count < 8;
+  }
+
+  function validCidr(value, family) {
+    var slash = value.indexOf('/');
+    if (slash === -1 || value.indexOf('/', slash + 1) !== -1) return false;
+    var address = value.slice(0, slash);
+    var prefix = value.slice(slash + 1);
+    if (!/^(?:0|[1-9]\\d{0,2})$/.test(prefix)) return false;
+    if (Number(prefix) > (family === 6 ? 128 : 32)) return false;
+    return family === 6 ? validIPv6(address) : validIPv4(address);
+  }
+
+  function validPortRange(value) {
+    var parts = value.split('-');
+    if (parts.length > 2) return false;
+    for (var i = 0; i < parts.length; i++) {
+      if (!/^[1-9]\\d{0,4}$/.test(parts[i]) || Number(parts[i]) > 65535) return false;
+    }
+    return parts.length === 1 || Number(parts[0]) <= Number(parts[1]);
+  }
+
+  /* 返回 { rule } 或 { key, error }；key 对应表单里的 data-rule-error 锚点 */
+  function checkRuleInput(type, rawValue, policy, noResolve) {
+    var info = RULE_TYPE_MAP[type];
+    if (!info) return { key: 'ruleType', error: '请选择规则类型' };
+    var value = String(rawValue || '').trim();
+    if (!value) return { key: 'ruleValue', error: '请填写匹配内容' };
+    if (CONTROL_RE.test(value) || /["'#\\\\,]/.test(value)) {
+      return { key: 'ruleValue', error: '匹配内容不能包含逗号、引号、井号或控制字符' };
+    }
+    if (type === 'DOMAIN' || type === 'DOMAIN-SUFFIX') {
+      value = value.toLowerCase();
+      if (!RULE_HOST_RE.test(value)) return { key: 'ruleValue', error: '域名格式不正确，例如 example.com' };
+    } else if (type === 'DOMAIN-KEYWORD') {
+      value = value.toLowerCase();
+      if (!/^[a-z0-9._-]{1,64}$/.test(value)) return { key: 'ruleValue', error: '域名关键字只能包含字母、数字、点、连字符与下划线' };
+    } else if (type === 'IP-CIDR') {
+      if (!validCidr(value, 4)) return { key: 'ruleValue', error: 'IPv4 网段格式不正确，例如 1.2.3.0/24' };
+    } else if (type === 'IP-CIDR6') {
+      if (!validCidr(value, 6)) return { key: 'ruleValue', error: 'IPv6 网段格式不正确，例如 2001:db8::/32' };
+    } else if (type === 'GEOIP') {
+      value = value.toUpperCase();
+      if (!(value === 'LAN' || /^[A-Z]{2}$/.test(value))) return { key: 'ruleValue', error: 'GEOIP 需填写两位国家/地区代码或 LAN' };
+    } else if (type === 'RULE-SET') {
+      if (ruleProviders().indexOf(value) === -1) {
+        return { key: 'ruleValue', error: '规则集不存在，可用：' + ruleProviders().join(' / ') };
+      }
+    } else if (type === 'DST-PORT' || type === 'SRC-PORT') {
+      if (!validPortRange(value)) return { key: 'ruleValue', error: '端口需为 1–65535 的数字或范围，例如 443 或 8000-9000' };
+    } else if (type === 'PROCESS-NAME') {
+      if (!/^[^,\\u0000-\\u001f\\u007f"'#\\\\]{1,64}$/.test(value)) return { key: 'ruleValue', error: '进程名不能超过 64 个字符，且不能包含逗号' };
+    } else if (type === 'NETWORK') {
+      value = value.toLowerCase();
+      if (value !== 'tcp' && value !== 'udp') return { key: 'ruleValue', error: 'NETWORK 只能填 tcp 或 udp' };
+    }
+    if (!policy) return { key: 'rulePolicy', error: '请选择命中策略' };
+    if (!rulePolicyExists(policy)) return { key: 'rulePolicy', error: '策略「' + policy + '」已不存在，请重新选择' };
+    var rule = joinRule(type, value, policy, !!noResolve && info.noResolve);
+    if (rule.length > RULE_TEXT_MAX) return { key: 'ruleValue', error: '规则不能超过 ' + RULE_TEXT_MAX + ' 个字符' };
+    return { rule: rule };
+  }
+
+  /* ---- 渲染 ---- */
+
+  function renderRulePolicyOptions() {
+    if (!el.rulePolicy) return;
+    var current = el.rulePolicy.value;
+    var seen = {};
+    var html = '<optgroup label="内置策略">';
+    [{ value: 'DIRECT', label: 'DIRECT · 直连' }, { value: 'REJECT', label: 'REJECT · 拒绝' }].forEach(function (item) {
+      seen[item.value] = true;
+      html += '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>';
+    });
+    html += '</optgroup><optgroup label="策略组">';
+    groups().forEach(function (group) {
+      if (seen[group.name]) return;
+      seen[group.name] = true;
+      html += '<option value="' + esc(group.name) + '">' + esc(group.name) + ' · 分组</option>';
+    });
+    [MAIN_GROUP].concat(APP_GROUPS.map(function (app) { return app.name; })).forEach(function (name) {
+      if (seen[name]) return;
+      seen[name] = true;
+      html += '<option value="' + esc(name) + '">' + esc(name) + ' · 策略组</option>';
+    });
+    html += '</optgroup>';
+    el.rulePolicy.innerHTML = html;
+    if (current && seen[current]) el.rulePolicy.value = current;
+  }
+
+  function syncRuleTypeUi() {
+    if (!el.ruleType) return;
+    var info = RULE_TYPE_MAP[el.ruleType.value] || RULE_TYPES[0];
+    if (el.ruleValue) el.ruleValue.placeholder = info.placeholder || '';
+    if (el.ruleValueHint) el.ruleValueHint.textContent = info.hint || '';
+    if (el.ruleNoResolveRow) el.ruleNoResolveRow.hidden = !info.noResolve;
+    if (!info.noResolve) setSwitch(el.ruleNoResolve, false);
+  }
+
+  function renderRules() {
+    if (!el.ruleList) return;
+    var list = customRules();
+    var position = rulesPosition();
+    var owner = isOwner();
+
+    if (el.navRuleCount) {
+      el.navRuleCount.textContent = String(list.length);
+      el.navRuleCount.hidden = list.length === 0;
+    }
+    if (el.rulesSummary) {
+      el.rulesSummary.textContent = list.length
+        ? list.length + ' 条自定义规则 · ' + (position === 'append' ? '兜底匹配' : '优先匹配')
+        : '0 条自定义规则';
+    }
+    if (el.ruleCountPill) el.ruleCountPill.textContent = list.length + ' 条';
+    if (el.rulePosition) el.rulePosition.value = position;
+    if (el.rulePositionHint) {
+      el.rulePositionHint.textContent = position === 'append'
+        ? '自定义规则写在 MATCH 之前，仅当所有内置规则都未命中时才生效。'
+        : '自定义规则排在所有内置规则之前，命中后不再继续匹配。';
+    }
+    renderRulePolicyOptions();
+
+    var invalidCount = 0;
+    el.ruleList.innerHTML = list.map(function (rule, index) {
+      var parts = splitRule(rule);
+      var info = RULE_TYPE_MAP[parts.type] || { label: parts.type };
+      var policyMissing = !rulePolicyExists(parts.policy);
+      if (policyMissing) invalidCount += 1;
+      var editing = state.ruleEditIndex === index;
+      var badges = '<span class="group-badge is-soft">' + (position === 'append' ? '兜底' : '优先') + '</span>';
+      if (parts.noResolve) badges += '<span class="group-badge is-soft">no-resolve</span>';
+      if (policyMissing) badges += '<span class="group-badge is-warn">策略不存在</span>';
+      var sub = (info.label || parts.type) + ' → ' + parts.policy +
+        (policyMissing ? '（当前会被跳过，编辑后重新指定策略即可恢复）' : '');
+      return '<article class="rule-card' + (editing ? ' is-editing' : '') + (policyMissing ? ' is-invalid' : '') + '">' +
+        '<span class="rule-index">' + String(index + 1).padStart(2, '0') + '</span>' +
+        '<div class="rule-main">' +
+          '<div class="rule-title"><code class="rule-code" title="' + esc(rule) + '">' + esc(rule) + '</code>' + badges + '</div>' +
+          '<div class="rule-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        '<div class="rule-actions">' +
+          '<button class="icon-btn" type="button" data-rule-move="' + index + '" data-dir="-1" title="上移规则" aria-label="上移规则"' + (index === 0 ? ' disabled' : '') + '>' + icon('arrow-up') + '</button>' +
+          '<button class="icon-btn" type="button" data-rule-move="' + index + '" data-dir="1" title="下移规则" aria-label="下移规则"' + (index === list.length - 1 ? ' disabled' : '') + '>' + icon('arrow-down') + '</button>' +
+          '<button class="btn btn-quiet btn-sm" type="button" data-rule-edit="' + index + '">' + icon('pen') + '编辑</button>' +
+          '<button class="icon-btn rule-delete" type="button" data-rule-delete="' + index + '" title="删除规则" aria-label="删除规则">' + icon('trash') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    el.ruleEmpty.hidden = list.length !== 0;
+    el.ruleList.hidden = list.length === 0;
+    if (el.ruleListSub) {
+      el.ruleListSub.textContent = invalidCount
+        ? '有 ' + invalidCount + ' 条规则的策略已不存在：它们会被跳过，编辑后重新指定策略即可恢复。'
+        : '按顺序生效，越靠前优先级越高；可用上下箭头调整顺序。';
+    }
+    if (el.ruleFormTitle) el.ruleFormTitle.textContent = state.ruleEditIndex >= 0 ? '编辑规则' : '添加规则';
+    if (el.ruleFormSub) {
+      el.ruleFormSub.textContent = state.ruleEditIndex >= 0
+        ? '修改后保存会覆盖原位置的规则；当前规则：' + (list[state.ruleEditIndex] || '')
+        : '选择类型、填写匹配内容并指定命中策略，保存后立即写入订阅。';
+    }
+    if (el.ruleCancel) el.ruleCancel.hidden = state.ruleEditIndex < 0;
+    if (el.ruleSaveLabel) el.ruleSaveLabel.textContent = state.ruleEditIndex >= 0 ? '保存修改' : '添加规则';
+    if (el.ruleSave) el.ruleSave.disabled = !owner || state.ruleBusy;
+  }
+
+  function clearRuleErrors() {
+    if (!el.ruleForm) return;
+    $$('.field-error', el.ruleForm).forEach(function (node) { node.textContent = ''; });
+    $$('.field.has-error', el.ruleForm).forEach(function (node) { node.classList.remove('has-error'); });
+    if (el.ruleFormError) {
+      el.ruleFormError.hidden = true;
+      el.ruleFormError.textContent = '';
+    }
+  }
+
+  function showRuleErrors(errors) {
+    if (!el.ruleForm) return;
+    clearRuleErrors();
+    errors.forEach(function (error) {
+      var node = error.key ? $('[data-rule-error="' + error.key + '"]', el.ruleForm) : null;
+      if (node) {
+        node.textContent = error.error;
+        var field = node.closest('.field');
+        if (field) field.classList.add('has-error');
+      } else if (el.ruleFormError) {
+        el.ruleFormError.textContent = error.error;
+        el.ruleFormError.hidden = false;
+      }
+    });
+    var first = errors.length && errors[0].key ? $('[data-rule-error="' + errors[0].key + '"]', el.ruleForm) : null;
+    if (first) {
+      var input = $('input, select', first.closest('.field'));
+      if (input) input.focus();
+    }
+  }
+
+  function setRuleBusy(busy) {
+    state.ruleBusy = busy;
+    if (el.ruleSave) {
+      el.ruleSave.disabled = busy;
+      el.ruleSave.classList.toggle('is-loading', busy);
+    }
+    if (el.ruleSaveSpinner) el.ruleSaveSpinner.hidden = !busy;
+    if (el.ruleSaveLabel) el.ruleSaveLabel.textContent = busy ? '保存中…' : (state.ruleEditIndex >= 0 ? '保存修改' : '添加规则');
+  }
+
+  /* 分流规则保存入口：与 saveNodes 一样走 PUT /api/config + rev 乐观锁，
+     只额外带上 rules 字段，节点 / 分组 / 其他设置原样回传，互不影响。 */
+  async function saveRules(nextCustom, nextPosition, options) {
+    var opts = options || {};
+    if (state.mutating) return false;
+    if (!ensureWritable()) return false;
+    state.mutating = true;
+    if (opts.busy) setRuleBusy(true);
+    try {
+      var body = {
+        rev: state.rev,
+        nodes: nodes(),
+        rules: {
+          position: RULE_POSITIONS.indexOf(nextPosition) !== -1 ? nextPosition : rulesPosition(),
+          custom: nextCustom
+        }
+      };
+      var data = await request('/api/config', { method: 'PUT', body: body });
+      applyConfig(data);
+      renderAll();
+      if (opts.successMessage) toast(opts.successMessage, 'success');
+      if (state.view === 'preview') loadPreview(true);
+      return true;
+    } catch (err) {
+      if (err.status === 401) {
+        handleUnauthorized();
+        return false;
+      }
+      if (err.status === 409) {
+        toast(err.message, 'error');
+        await reloadConfig();
+        renderRules();
+        return false;
+      }
+      if (err.status === 503) {
+        toast(err.message, 'error');
+        openModal('kv');
+        await reloadConfig();
+        renderRules();
+        return false;
+      }
+      if (err.field === 'customRules' || err.field === 'rulesPosition' || err.field === 'rules') {
+        showRuleErrors([{ key: '', error: err.message }]);
+      }
+      toast(err.message || '保存分流规则失败', 'error');
+      renderRules();
+      return false;
+    } finally {
+      state.mutating = false;
+      if (opts.busy) setRuleBusy(false);
+    }
+  }
+
+  async function submitRuleForm(event) {
+    if (event) event.preventDefault();
+    if (state.mutating || state.ruleBusy) return;
+    if (!ensureWritable()) return;
+    clearRuleErrors();
+    var type = el.ruleType ? el.ruleType.value : '';
+    var value = String(el.ruleValue ? el.ruleValue.value : '').trim();
+    var policy = el.rulePolicy ? el.rulePolicy.value : '';
+    var noResolve = el.ruleNoResolve ? getSwitch(el.ruleNoResolve) : false;
+    var checked = checkRuleInput(type, value, policy, noResolve);
+    if (checked.error) {
+      showRuleErrors([{ key: checked.key, error: checked.error }]);
+      return;
+    }
+    var list = customRules();
+    var index = state.ruleEditIndex;
+    if (index >= list.length) index = -1;
+    var existing = list.indexOf(checked.rule);
+    if (existing !== -1 && existing !== index) {
+      showRuleErrors([{ key: 'ruleValue', error: '这条规则已存在于第 ' + (existing + 1) + ' 条' }]);
+      return;
+    }
+    if (index < 0 && list.length >= ruleLimit()) {
+      showRuleErrors([{ key: '', error: '自定义规则已达上限 ' + ruleLimit() + ' 条，请先删除不用的规则' }]);
+      return;
+    }
+    var next = list.slice();
+    if (index >= 0) next[index] = checked.rule;
+    else next.push(checked.rule);
+    var editing = index >= 0;
+    var ok = await saveRules(next, rulesPosition(), {
+      busy: true,
+      successMessage: editing ? '规则已更新' : '规则已添加，客户端刷新订阅后生效'
+    });
+    if (!ok) return;
+    state.ruleEditIndex = -1;
+    if (el.ruleValue) el.ruleValue.value = '';
+    clearRuleErrors();
+    renderRules();
+    if (el.ruleValue) el.ruleValue.focus();
+  }
+
+  function editRule(index) {
+    var list = customRules();
+    var rule = list[index];
+    if (!rule) return;
+    if (!ensureWritable()) return;
+    var parts = splitRule(rule);
+    state.ruleEditIndex = index;
+    clearRuleErrors();
+    if (el.ruleType) el.ruleType.value = RULE_TYPE_MAP[parts.type] ? parts.type : RULE_TYPES[0].value;
+    syncRuleTypeUi();
+    if (el.ruleValue) el.ruleValue.value = parts.value;
+    renderRulePolicyOptions();
+    var missing = !rulePolicyExists(parts.policy);
+    if (el.rulePolicy && !missing) el.rulePolicy.value = parts.policy;
+    setSwitch(el.ruleNoResolve, parts.noResolve);
+    renderRules();
+    if (missing) {
+      showRuleErrors([{ key: 'rulePolicy', error: '原策略「' + parts.policy + '」已不存在，请重新选择' }]);
+    }
+    if (el.ruleForm && el.ruleForm.scrollIntoView) el.ruleForm.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (el.ruleValue) {
+      window.setTimeout(function () {
+        el.ruleValue.focus();
+        el.ruleValue.select();
+      }, 60);
+    }
+  }
+
+  function cancelRuleEdit() {
+    state.ruleEditIndex = -1;
+    clearRuleErrors();
+    if (el.ruleValue) el.ruleValue.value = '';
+    renderRules();
+    if (el.ruleValue) el.ruleValue.focus();
+  }
+
+  async function moveRule(index, dir) {
+    if (state.mutating || state.ruleBusy || !ensureWritable()) return;
+    var list = customRules();
+    var target = index + dir;
+    if (index < 0 || target < 0 || target >= list.length) return;
+    var tmp = list[index];
+    list[index] = list[target];
+    list[target] = tmp;
+    if (state.ruleEditIndex >= 0) {
+      state.ruleEditIndex = -1;
+      clearRuleErrors();
+      if (el.ruleValue) el.ruleValue.value = '';
+    }
+    await saveRules(list, rulesPosition(), { successMessage: '规则顺序已更新' });
+    renderRules();
+  }
+
+  function askDeleteRule(index) {
+    var list = customRules();
+    var rule = list[index];
+    if (!rule || !ensureWritable() || state.mutating) return;
+    openConfirm({
+      title: '删除这条分流规则？',
+      segments: [
+        { text: '规则 ' },
+        { strong: true, text: rule },
+        { text: ' 会从订阅中移除，客户端下次刷新后不再按它分流。' }
+      ],
+      okLabel: '删除规则',
+      danger: true,
+      onOk: function () { return doDeleteRule(index); }
+    });
+  }
+
+  async function doDeleteRule(index) {
+    if (state.mutating) return;
+    var list = customRules();
+    if (index < 0 || index >= list.length) {
+      closeModal('generic');
+      return;
+    }
+    list.splice(index, 1);
+    el.genericOk.disabled = true;
+    el.genericOk.textContent = '删除中…';
+    var ok = await saveRules(list, rulesPosition(), { successMessage: '规则已删除' });
+    el.genericOk.disabled = false;
+    el.genericOk.textContent = '删除规则';
+    if (!ok) return;
+    if (state.ruleEditIndex === index) {
+      state.ruleEditIndex = -1;
+      clearRuleErrors();
+      if (el.ruleValue) el.ruleValue.value = '';
+    } else if (state.ruleEditIndex > index) {
+      state.ruleEditIndex -= 1;
+    }
+    renderRules();
+    closeModal('generic');
+  }
+
+  async function changeRulesPosition() {
+    if (!el.rulePosition) return;
+    var next = el.rulePosition.value === 'append' ? 'append' : 'prepend';
+    if (next === rulesPosition()) {
+      renderRules();
+      return;
+    }
+    if (state.mutating || !ensureWritable()) {
+      el.rulePosition.value = rulesPosition();
+      return;
+    }
+    var ok = await saveRules(customRules(), next, {
+      successMessage: next === 'append' ? '自定义规则已改为兜底匹配（MATCH 之前）' : '自定义规则已改为优先匹配（内置规则之前）'
+    });
+    if (!ok) renderRules();
   }
 
   /* ---- selection & bulk actions ---- */
@@ -7450,7 +8279,8 @@ function thShareLines(nodes) {
 
   function switchView(view) {
     if (!VIEW_META[view]) view = 'overview';
-    if (view === 'users' && !isOwner()) view = 'overview';
+    // 用户管理与分流编辑只对所有者开放：成员看不到入口，也不会被停在空白页
+    if ((view === 'users' || view === 'rules') && !isOwner()) view = 'overview';
     state.view = view;
     el.navItems.forEach(function (button) {
       var active = button.dataset.view === view;
@@ -7467,6 +8297,7 @@ function thShareLines(nodes) {
     if (view === 'preview' && (!state.preview || state.previewDirty)) loadPreview();
     if (view === 'nodes') renderNodeList();
     if (view === 'groups') renderGroups();
+    if (view === 'rules') renderRules();
     if (view === 'overview') renderOverview();
     if (view === 'users') loadUsers();
     if (view === 'settings') {
@@ -8311,6 +9142,7 @@ function thShareLines(nodes) {
         if (opts.defaults) body.defaults = opts.defaults;
         if (opts.subscription) body.subscription = opts.subscription;
         if (opts.providerBase !== undefined) body.providerBase = opts.providerBase;
+        if (opts.rules) body.rules = opts.rules;
       }
       var data = await request(owner ? '/api/config' : '/api/nodes', {
         method: 'PUT',
@@ -8520,7 +9352,8 @@ function thShareLines(nodes) {
       defaults: currentDefaults(),
       regionOrder: (state.config && state.config.regionOrder) || {},
       subscription: (state.config && state.config.subscription) || {},
-      providerBase: (state.config && state.config.providerBase) || ''
+      providerBase: (state.config && state.config.providerBase) || '',
+      rules: (state.config && state.config.rules) || { position: 'prepend', custom: [] }
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -8554,7 +9387,7 @@ function thShareLines(nodes) {
         segments: [
           { text: '将用备份文件覆盖当前全部配置（' },
           { strong: true, text: String(parsed.nodes.length) + ' 个节点' },
-          { text: '），包括参数预设、订阅信息与分组排序，该操作无法撤销。' }
+          { text: '），包括参数预设、订阅信息、分流规则与分组排序，该操作无法撤销。' }
         ],
         okLabel: '确认导入',
         danger: false,
@@ -8575,6 +9408,9 @@ function thShareLines(nodes) {
       regionOrder: parsed.regionOrder && typeof parsed.regionOrder === 'object' ? parsed.regionOrder : {},
       subscription: parsed.subscription && typeof parsed.subscription === 'object' ? parsed.subscription : {},
       providerBase: typeof parsed.providerBase === 'string' ? parsed.providerBase : '',
+      rules: parsed.rules && typeof parsed.rules === 'object' && !Array.isArray(parsed.rules)
+        ? parsed.rules
+        : { position: 'prepend', custom: [] },
       successMessage: '已导入备份（' + parsed.nodes.length + ' 个节点）',
       rerenderOnError: true
     });
@@ -10015,6 +10851,7 @@ function thShareLines(nodes) {
       { view: 'overview', label: '概览', icon: 'grid' },
       { view: 'nodes', label: '节点管理', icon: 'server' },
       { view: 'groups', label: '分组管理', icon: 'layers' },
+      { view: 'rules', label: '分流编辑', icon: 'route', hint: '仅所有者', ownerOnly: true },
       { view: 'preview', label: '订阅预览', icon: 'code' },
       { view: 'users', label: '用户管理', icon: 'user', hint: '仅所有者', ownerOnly: true },
       { view: 'settings', label: '设置', icon: 'sliders' }
@@ -10434,6 +11271,35 @@ function thShareLines(nodes) {
         }
         var view = event.target.closest('[data-group-view]');
         if (view) focusGroup(view.dataset.groupView);
+      });
+    }
+
+    on(el.ruleType, 'change', function () {
+      syncRuleTypeUi();
+      clearRuleErrors();
+    });
+    on(el.ruleValue, 'input', clearRuleErrors);
+    on(el.ruleForm, 'submit', submitRuleForm);
+    on(el.ruleCancel, 'click', cancelRuleEdit);
+    on(el.rulePosition, 'change', changeRulesPosition);
+    on(el.ruleNoResolve, 'click', function () {
+      setSwitch(el.ruleNoResolve, !getSwitch(el.ruleNoResolve));
+    });
+    on(el.rulesPreview, 'click', function () { switchView('preview'); });
+    if (el.ruleList) {
+      on(el.ruleList, 'click', function (event) {
+        var move = event.target.closest('[data-rule-move]');
+        if (move) {
+          if (!move.disabled) moveRule(Number(move.dataset.ruleMove), Number(move.dataset.dir));
+          return;
+        }
+        var edit = event.target.closest('[data-rule-edit]');
+        if (edit) {
+          editRule(Number(edit.dataset.ruleEdit));
+          return;
+        }
+        var remove = event.target.closest('[data-rule-delete]');
+        if (remove) askDeleteRule(Number(remove.dataset.ruleDelete));
       });
     }
 
@@ -11711,6 +12577,7 @@ function emptyConfig() {
     subscription: {},
     authToken: '',
     providerBase: '',
+    rules: { position: 'prepend', custom: [] },
   }
 }
 
@@ -11737,6 +12604,223 @@ function validateProviderBase(value) {
     throw new HttpError(400, 'rule-providers 镜像地址需为 https:// 开头、不含空格与引号且不超过 256 个字符', 'providerBase')
   }
   return cleaned
+}
+
+/* ------------------------------------------------------------------ */
+/* routing rules (分流编辑)                                            */
+/* ------------------------------------------------------------------ */
+
+const MAX_CUSTOM_RULES = 200
+const RULE_TEXT_MAX = 256
+const RULE_POSITIONS = ['prepend', 'append']
+/* 只放行经典 Clash / Mihomo 都认识的规则类型：写进订阅的每一行都要能被客户端解析 */
+const CUSTOM_RULE_TYPES = [
+  'DOMAIN', 'DOMAIN-SUFFIX', 'DOMAIN-KEYWORD',
+  'IP-CIDR', 'IP-CIDR6', 'GEOIP', 'RULE-SET',
+  'DST-PORT', 'SRC-PORT', 'PROCESS-NAME', 'NETWORK',
+]
+const NO_RESOLVE_TYPES = new Set(['IP-CIDR', 'IP-CIDR6', 'GEOIP'])
+const BUILTIN_POLICIES = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'])
+
+/* rule-providers 的名字直接从内联的规则模板里解析：规则模板增删规则集时这里自动跟上，
+   不会出现「规则集改名后自定义规则全被判无效」的漂移。 */
+const RULE_PROVIDER_NAMES = (() => {
+  const names = new Set()
+  const end = STATIC_RULES.indexOf('\nrules:')
+  const block = end === -1 ? '' : STATIC_RULES.slice(0, end)
+  for (const match of block.matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)) names.add(match[1])
+  return names
+})()
+
+const RULE_HOST_RE = /^(?=.{1,253}$)(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.)*[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$/
+
+function validIPv4Address(value) {
+  const parts = value.split('.')
+  if (parts.length !== 4) return false
+  return parts.every(part => /^(?:0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)
+}
+
+function validIPv6Address(value) {
+  if (!/^[0-9A-Fa-f:]+$/.test(value)) return false
+  const gap = value.indexOf('::')
+  if (gap !== -1 && value.indexOf('::', gap + 1) !== -1) return false
+  const sides = gap === -1 ? [value] : [value.slice(0, gap), value.slice(gap + 2)]
+  let groups = 0
+  for (const side of sides) {
+    if (!side) continue
+    for (const group of side.split(':')) {
+      if (!/^[0-9A-Fa-f]{1,4}$/.test(group)) return false
+      groups += 1
+    }
+  }
+  return gap === -1 ? groups === 8 : groups < 8
+}
+
+function validCidr(value, family) {
+  const slash = value.indexOf('/')
+  if (slash === -1 || value.indexOf('/', slash + 1) !== -1) return false
+  const address = value.slice(0, slash)
+  const prefix = value.slice(slash + 1)
+  if (!/^(?:0|[1-9]\d{0,2})$/.test(prefix)) return false
+  if (Number(prefix) > (family === 6 ? 128 : 32)) return false
+  return family === 6 ? validIPv6Address(address) : validIPv4Address(address)
+}
+
+function validPortRange(value) {
+  const parts = value.split('-')
+  if (parts.length > 2) return false
+  for (const part of parts) {
+    if (!/^[1-9]\d{0,4}$/.test(part) || Number(part) > 65535) return false
+  }
+  return parts.length === 1 || Number(parts[0]) <= Number(parts[1])
+}
+
+function isValidPolicyName(policy) {
+  if (typeof policy !== 'string') return false
+  if (!policy || policy.length > GROUP_NAME_MAX) return false
+  if (policy !== policy.trim()) return false
+  if (/[\u0000-\u001f\u007f"'#\\,]/.test(policy) || FORMAT_CHARS_RE.test(policy)) return false
+  return true
+}
+
+/* 单条自定义规则的语法校验：读路径、写路径与渲染路径共用同一份逻辑。
+   policyNames 传 null 时只校验语法；传 Set 时同时要求策略当前存在。
+   返回 { rule } 或 { error }。 */
+function checkCustomRule(raw, policyNames) {
+  if (typeof raw !== 'string') return { error: '规则必须是文本' }
+  const text = raw.trim()
+  if (!text) return { error: '规则不能为空' }
+  if (text.length > RULE_TEXT_MAX) return { error: `规则不能超过 ${RULE_TEXT_MAX} 个字符` }
+  if (/[\u0000-\u001f\u007f]/.test(text) || FORMAT_CHARS_RE.test(text)) {
+    return { error: '规则不能包含换行、控制字符或不可见字符' }
+  }
+  if (/["'#\\]/.test(text)) return { error: '规则不能包含引号、井号或反斜杠' }
+  const parts = text.split(',').map(part => part.trim())
+  if (parts.some(part => !part)) return { error: '格式应为 类型,匹配内容,策略，字段不能为空' }
+  const type = parts[0].toUpperCase()
+  if (!CUSTOM_RULE_TYPES.includes(type)) return { error: `不支持的规则类型「${parts[0]}」` }
+  if (parts.length < 3 || parts.length > 4) return { error: '格式应为 类型,匹配内容,策略（可选 no-resolve）' }
+  let noResolve = false
+  if (parts.length === 4) {
+    if (parts[3].toLowerCase() !== 'no-resolve') return { error: '第四个字段只能是 no-resolve' }
+    if (!NO_RESOLVE_TYPES.has(type)) return { error: `${type} 规则不支持 no-resolve` }
+    noResolve = true
+  }
+  let payload = parts[1]
+  if (type === 'DOMAIN' || type === 'DOMAIN-SUFFIX') {
+    payload = payload.toLowerCase()
+    if (!RULE_HOST_RE.test(payload)) return { error: '域名格式不正确，例如 example.com' }
+  } else if (type === 'DOMAIN-KEYWORD') {
+    payload = payload.toLowerCase()
+    if (!/^[a-z0-9._-]{1,64}$/.test(payload)) return { error: '域名关键字只能包含字母、数字、点、连字符与下划线' }
+  } else if (type === 'IP-CIDR') {
+    if (!validCidr(payload, 4)) return { error: 'IPv4 网段格式不正确，例如 1.2.3.0/24' }
+  } else if (type === 'IP-CIDR6') {
+    if (!validCidr(payload, 6)) return { error: 'IPv6 网段格式不正确，例如 2001:db8::/32' }
+  } else if (type === 'GEOIP') {
+    payload = payload.toUpperCase()
+    if (!(payload === 'LAN' || /^[A-Z]{2}$/.test(payload))) return { error: 'GEOIP 需填写两位国家/地区代码或 LAN' }
+  } else if (type === 'RULE-SET') {
+    if (!RULE_PROVIDER_NAMES.has(payload)) {
+      return { error: `规则集「${payload}」不存在，可用：${[...RULE_PROVIDER_NAMES].join(' / ')}` }
+    }
+  } else if (type === 'DST-PORT' || type === 'SRC-PORT') {
+    if (!validPortRange(payload)) return { error: '端口需为 1–65535 的数字或范围，例如 443 或 8000-9000' }
+  } else if (type === 'PROCESS-NAME') {
+    if (!/^[^,\u0000-\u001f\u007f"'#\\]{1,64}$/.test(payload)) return { error: '进程名不能超过 64 个字符，且不能包含逗号' }
+  } else if (type === 'NETWORK') {
+    payload = payload.toLowerCase()
+    if (payload !== 'tcp' && payload !== 'udp') return { error: 'NETWORK 只能填 tcp 或 udp' }
+  }
+  const policy = parts[2]
+  if (!isValidPolicyName(policy)) return { error: '策略名称格式不正确' }
+  if (policyNames && !policyNames.has(policy)) {
+    return { error: `策略「${policy}」不存在，请先在分组管理中创建，或改选其他策略` }
+  }
+  return { rule: [type, payload, policy].concat(noResolve ? ['no-resolve'] : []).join(',') }
+}
+
+/* 读路径宽松：未知位置回落 prepend，语法坏掉的规则逐条丢弃，去重、截断，绝不抛错。
+   这里刻意不校验策略是否存在 —— 分组改名 / 删除后规则先保留，渲染时再跳过，
+   避免一次无关的保存把用户写好的规则悄悄清掉。 */
+function sanitizeRules(input) {
+  const out = { position: 'prepend', custom: [] }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return out
+  if (RULE_POSITIONS.includes(input.position)) out.position = input.position
+  if (!Array.isArray(input.custom)) return out
+  const seen = new Set()
+  for (const raw of input.custom) {
+    if (out.custom.length >= MAX_CUSTOM_RULES) break
+    const checked = checkCustomRule(raw, null)
+    if (checked.error || seen.has(checked.rule)) continue
+    seen.add(checked.rule)
+    out.custom.push(checked.rule)
+  }
+  return out
+}
+
+/* 写路径严格：任何一条不合法都整单 400 并指出第几条；策略必须指向当前存在的
+   内置策略或策略组，避免写进订阅后客户端因为 proxy not found 整份配置报错。 */
+function validateRules(value, config) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, '分流规则数据格式不正确', 'customRules')
+  }
+  const position = value.position === undefined ? 'prepend' : value.position
+  if (!RULE_POSITIONS.includes(position)) {
+    throw new HttpError(400, '生效位置只能是优先匹配或兜底匹配', 'rulesPosition')
+  }
+  if (value.custom !== undefined && !Array.isArray(value.custom)) {
+    throw new HttpError(400, '自定义规则必须是列表', 'customRules')
+  }
+  const rawList = value.custom || []
+  if (rawList.length > MAX_CUSTOM_RULES) {
+    throw new HttpError(400, `自定义规则不能超过 ${MAX_CUSTOM_RULES} 条`, 'customRules')
+  }
+  const policyNames = new Set(BUILTIN_POLICIES)
+  policyGroupNames(config).forEach(name => policyNames.add(name))
+  const out = []
+  const seen = new Set()
+  rawList.forEach((raw, index) => {
+    const checked = checkCustomRule(raw, policyNames)
+    if (checked.error) throw new HttpError(400, `第 ${index + 1} 条规则：${checked.error}`, 'customRules')
+    if (seen.has(checked.rule)) throw new HttpError(400, `第 ${index + 1} 条规则与前面的规则重复`, 'customRules')
+    seen.add(checked.rule)
+    out.push(checked.rule)
+  })
+  return { position, custom: out }
+}
+
+/* 渲染时再筛一次：语法坏掉或策略已不存在的规则直接跳过，
+   一份订阅不会因为某条自定义规则引用了一个被删掉的分组而整份解析失败。 */
+function renderableCustomRules(config) {
+  const rules = sanitizeRules(config.rules)
+  if (!rules.custom.length) return []
+  const policyNames = new Set(BUILTIN_POLICIES)
+  policyGroupNames(config).forEach(name => policyNames.add(name))
+  return rules.custom.filter(rule => policyNames.has(rule.split(',')[2]))
+}
+
+/* 把自定义规则插进静态规则模板：prepend 紧跟 rules: 之后（优先匹配），
+   append 插在末尾 MATCH 之前（兜底）。没有自定义规则时原样返回，
+   保证未使用该功能的实例升级前后 YAML 逐字一致。 */
+function composeRules(config) {
+  const base = sanitizeProviderBase(config.providerBase) || PROVIDER_BASE_DEFAULT
+  const text = base === PROVIDER_BASE_DEFAULT
+    ? STATIC_RULES.trim()
+    : STATIC_RULES.trim().split(PROVIDER_BASE_DEFAULT).join(base)
+  const custom = renderableCustomRules(config)
+  if (!custom.length) return text
+  const lines = custom.map(rule => `  - ${rule}`).join('\n')
+  const rules = sanitizeRules(config.rules)
+  if (rules.position === 'append') {
+    const anchor = text.lastIndexOf('\n  - MATCH,')
+    if (anchor === -1) return `${text}\n${lines}`
+    return `${text.slice(0, anchor)}\n${lines}${text.slice(anchor)}`
+  }
+  const header = /\nrules:\n/.exec(text)
+  if (!header) return `${text}\n${lines}`
+  const insertAt = header.index + header[0].length
+  return `${text.slice(0, insertAt)}${lines}\n${text.slice(insertAt)}`
 }
 
 function sanitizeDefaults(input) {
@@ -12152,6 +13236,7 @@ async function readConfig(env, options = {}) {
         subscription: sanitizeSubscription(parsed.subscription),
         authToken: storedAuthToken(parsed),
         providerBase: sanitizeProviderBase(parsed.providerBase),
+        rules: sanitizeRules(parsed.rules),
       },
       readonly: false,
       corrupted: false,
@@ -13133,6 +14218,10 @@ async function apiSave(request, url, env, principal) {
   const providerBase = body.providerBase !== undefined
     ? validateProviderBase(body.providerBase)
     : sanitizeProviderBase(current.config.providerBase)
+  // 未提交 rules 时沿用当前配置：旧版前端 / 只改节点的保存不会清空分流规则
+  const rules = body.rules !== undefined
+    ? validateRules(body.rules, { groups })
+    : sanitizeRules(current.config.rules)
   const regionOrder = reconcileRegionOrder(
     body.regionOrder !== undefined ? body.regionOrder : current.config.regionOrder,
     nodes,
@@ -13162,6 +14251,7 @@ async function apiSave(request, url, env, principal) {
     regionOrder,
     subscription,
     providerBase,
+    rules,
     authToken,
   }
   await writeConfig(env, next)
@@ -13277,6 +14367,9 @@ async function buildMeta(url, result, env, principal, personal) {
     subUrl: subToken ? `${url.origin}/?token=${encodeURIComponent(subToken)}` : null,
     // 前端据此渲染格式切换，不必再维护一份可能漂移的格式表
     subFormats: SUB_FORMATS.slice(),
+    // 分流编辑：可用规则集名单与自定义规则上限由 Worker 下发，避免前端写死后与规则模板漂移
+    ruleProviders: [...RULE_PROVIDER_NAMES],
+    maxCustomRules: MAX_CUSTOM_RULES,
     authType: principal ? principal.kind : null,
     username: principal ? principal.username : null,
     userId: principal && principal.userId ? principal.userId : null,
@@ -13582,11 +14675,9 @@ function buildYaml(config) {
   const groups = buildProxyGroups({ ...config, nodes: renderable }).map(groupToYaml).join('\n')
   const proxySection = renderable.length ? ['proxies:', proxies] : ['proxies: []']
 
-  // rule-providers 镜像：只替换固定的规则集前缀，未配置时保持默认 CDN
-  const base = sanitizeProviderBase(config.providerBase) || PROVIDER_BASE_DEFAULT
-  const rules = base === PROVIDER_BASE_DEFAULT
-    ? STATIC_RULES.trim()
-    : STATIC_RULES.trim().split(PROVIDER_BASE_DEFAULT).join(base)
+  // rule-providers 镜像 + 自定义分流规则：镜像只替换规则集前缀，自定义规则插在
+  // rules 段最前面或 MATCH 之前；没有自定义规则时输出与旧版逐字一致
+  const rules = composeRules(config)
 
   return [
     header,

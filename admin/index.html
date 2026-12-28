@@ -212,6 +212,9 @@
       <button class="nav-item" type="button" data-view="groups" aria-label="分组管理">
         <svg class="icon"><use href="#i-layers"></use></svg><span class="nav-text">分组管理</span>
       </button>
+      <button class="nav-item" type="button" data-view="rules" aria-label="分流编辑" data-owner-only>
+        <svg class="icon"><use href="#i-route"></use></svg><span class="nav-text">分流编辑</span><span class="nav-badge" id="nav-rule-count" hidden>0</span>
+      </button>
       <button class="nav-item" type="button" data-view="preview" aria-label="订阅预览">
         <svg class="icon"><use href="#i-code"></use></svg><span class="nav-text">订阅预览</span>
       </button>
@@ -621,6 +624,146 @@
             <div class="group-empty">正在载入分组…</div>
           </div>
         </section>
+      </section>
+
+      <section class="view" data-view-panel="rules" hidden>
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Routing</span>
+            <h1>分流编辑</h1>
+            <p class="page-sub">自定义规则会写入订阅的 rules 段：优先匹配的规则排在内置规则之前，兜底规则排在 MATCH 之前；保存后客户端下次刷新即可生效。</p>
+          </div>
+          <div class="page-actions">
+            <span class="soft-pill" id="rules-summary">0 条自定义规则</span>
+            <button class="btn btn-secondary" type="button" id="rules-preview"><svg class="icon"><use href="#i-code"></use></svg>查看订阅</button>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rules-col">
+            <form class="panel rules-form" id="rule-form" novalidate>
+              <div class="section-head">
+                <h3 id="rule-form-title">添加规则</h3>
+                <p id="rule-form-sub">选择类型、填写匹配内容并指定命中策略，保存后立即写入订阅。</p>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rule-type">规则类型</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-type">
+                      <option value="DOMAIN-SUFFIX">DOMAIN-SUFFIX · 域名及其子域</option>
+                      <option value="DOMAIN">DOMAIN · 精确匹配域名</option>
+                      <option value="DOMAIN-KEYWORD">DOMAIN-KEYWORD · 域名关键字</option>
+                      <option value="IP-CIDR">IP-CIDR · IPv4 网段</option>
+                      <option value="IP-CIDR6">IP-CIDR6 · IPv6 网段</option>
+                      <option value="GEOIP">GEOIP · 国家 / 地区</option>
+                      <option value="RULE-SET">RULE-SET · 内置规则集</option>
+                      <option value="DST-PORT">DST-PORT · 目标端口</option>
+                      <option value="SRC-PORT">SRC-PORT · 源端口</option>
+                      <option value="PROCESS-NAME">PROCESS-NAME · 进程名</option>
+                      <option value="NETWORK">NETWORK · 传输协议</option>
+                    </select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="rule-value">匹配内容</label>
+                  <input id="rule-value" maxlength="253" placeholder="example.com" autocomplete="off" spellcheck="false">
+                  <div class="field-error" data-rule-error="ruleValue"></div>
+                  <div class="field-hint" id="rule-value-hint">匹配 example.com 及其所有子域名。</div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rule-policy">命中策略</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-policy"></select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                  <div class="field-error" data-rule-error="rulePolicy"></div>
+                </div>
+                <div class="field">
+                  <label for="rule-position">生效位置</label>
+                  <div class="select-wrap select-block">
+                    <select id="rule-position">
+                      <option value="prepend">优先匹配 · 写在 rules 段最前面</option>
+                      <option value="append">兜底匹配 · 写在 MATCH 之前</option>
+                    </select>
+                    <svg class="icon"><use href="#i-chevron"></use></svg>
+                  </div>
+                  <div class="field-hint" id="rule-position-hint">自定义规则排在所有内置规则之前，命中后不再继续匹配。</div>
+                </div>
+              </div>
+              <div class="switch-row" id="rule-no-resolve-row" hidden>
+                <div class="switch-copy"><b>跳过 DNS 解析（no-resolve）</b><small>只按 IP 匹配，不触发本地 DNS 查询；适用于网段与 GEOIP 规则。</small></div>
+                <button type="button" class="switch" id="rule-no-resolve" role="switch" aria-checked="false" aria-label="跳过 DNS 解析"></button>
+              </div>
+              <div class="form-error form-error-block" id="rule-form-error" hidden></div>
+              <div class="rules-form-foot">
+                <span class="field-hint">规则按列表顺序自上而下匹配；同一请求命中多条时，只有最靠前的一条生效。</span>
+                <div class="rules-form-actions">
+                  <button class="btn btn-quiet" type="button" id="rule-cancel" hidden>取消编辑</button>
+                  <button class="btn btn-primary" type="submit" id="rule-save">
+                    <span class="spinner" id="rule-save-spinner" hidden></span><span class="btn-label" id="rule-save-label">添加规则</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <section class="panel rules-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>自定义规则</h3>
+                  <p id="rule-list-sub">按顺序生效，越靠前优先级越高；可用上下箭头调整顺序。</p>
+                </div>
+                <span class="soft-pill" id="rule-count-pill">0 条</span>
+              </div>
+              <div class="rule-list" id="rule-list"></div>
+              <div class="empty rule-empty" id="rule-empty" hidden>
+                <span class="empty-art"><svg viewBox="0 0 120 90" fill="none">
+                  <circle cx="22" cy="24" r="7" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                  <circle cx="98" cy="66" r="7" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                  <path d="M29 27h26a16 16 0 0 1 0 32h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".35"/>
+                  <path d="m62 51 8 8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
+                </svg></span>
+                <h3>还没有自定义规则</h3>
+                <p>在上方填写第一条规则，例如让某个域名固定走指定分组。</p>
+              </div>
+            </section>
+          </div>
+
+          <aside class="rules-col">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>内置分流</h3>
+                  <p>始终保留在订阅里，自定义规则只能插在它们前面或 MATCH 之前。</p>
+                </div>
+              </div>
+              <ul class="kv-list">
+                <li><span class="kv-key"><svg class="icon"><use href="#i-shield"></use></svg>规则集</span><span class="kv-val">applications / private / reject 等</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-globe"></use></svg>地区直连</span><span class="kv-val">GEOIP LAN / CN</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-route"></use></svg>大陆站点</span><span class="kv-val">数百条域名与网段</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-zap"></use></svg>应用分流</span><span class="kv-val">ChatGPT / Google / YouTube / Telegram</span></li>
+                <li><span class="kv-key"><svg class="icon"><use href="#i-layers"></use></svg>兜底</span><span class="kv-val">MATCH → 🌍选择节点</span></li>
+              </ul>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>写法提示</h3>
+                  <p>控制台会按类型生成规则并校验格式，无需手写逗号。</p>
+                </div>
+              </div>
+              <ul class="rule-tips">
+                <li><b>让域名固定走某个分组</b><code>DOMAIN-SUFFIX,example.com,🌍选择节点</code></li>
+                <li><b>让网段直连且不解析 DNS</b><code>IP-CIDR,10.0.0.0/8,DIRECT,no-resolve</code></li>
+                <li><b>按端口拒绝</b><code>DST-PORT,8443,REJECT</code></li>
+                <li><b>引用内置规则集</b><code>RULE-SET,gfw,🌍选择节点</code></li>
+              </ul>
+            </section>
+          </aside>
+        </div>
       </section>
 
       <section class="view" data-view-panel="preview" hidden>

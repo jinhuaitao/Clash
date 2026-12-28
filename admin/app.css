@@ -2773,3 +2773,106 @@ html[data-theme="dark"] .status-dot {
   0%, 100% { background: transparent; box-shadow: none; }
   50% { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 }
+
+/* ---------- 18. 分流编辑（自定义 rules 段） ---------- */
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.rules-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.rules-form { padding: 18px 20px; }
+.rules-panel { padding: 18px 20px; }
+.rules-form .section-head { margin-bottom: 12px; }
+.rules-form .field { margin-bottom: 0; }
+.rules-form .field-row { gap: 12px; margin-bottom: 12px; }
+.rules-form .switch-row { margin: 0 0 12px; }
+.rules-form .field-error:not(:empty) { display: block; margin-top: 6px; }
+.rules-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 4px;
+}
+.rules-form-foot .field-hint { flex: 1; min-width: 220px; margin: 0; }
+.rules-form-actions { display: flex; gap: 8px; }
+
+.rule-list { display: flex; flex-direction: column; gap: 8px; }
+.rule-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--panel-soft);
+  transition: border-color .14s ease, background .14s ease;
+}
+.rule-card:hover { border-color: var(--line-3); background: var(--panel); }
+.rule-card.is-editing { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.rule-card.is-invalid { border-color: color-mix(in srgb, var(--warning) 40%, var(--line)); background: var(--warning-soft); }
+.rule-index {
+  flex: none;
+  width: 22px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  text-align: right;
+}
+.rule-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rule-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rule-code {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rule-sub { font-size: 10.5px; color: var(--faint); line-height: 1.5; }
+.rule-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.rule-actions .btn { height: 28px; padding: 0 9px; font-size: 11px; gap: 4px; }
+.rule-actions .icon-btn { width: 28px; height: 28px; }
+.rule-actions .icon-btn .icon { width: 14px; height: 14px; }
+.rule-delete { color: var(--faint); }
+.rule-delete:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger-ink); }
+.rule-empty { padding: 34px 16px 38px; }
+
+.group-badge.is-warn {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+}
+
+.rule-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rule-tips li { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.rule-tips b { font-weight: 600; color: var(--text-2); }
+.rule-tips code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-2);
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--panel-inset);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .rules-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .rules-form .field-row { grid-template-columns: 1fr; }
+  .rule-card { flex-wrap: wrap; }
+  .rule-actions { width: 100%; justify-content: flex-end; padding-left: 32px; }
+}

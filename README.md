@@ -41,6 +41,7 @@ flowchart LR
 | **订阅** | 一条链接输出三种格式：Clash YAML、通用 Base64、URI 列表；按客户端 UA 自动适配，12 小时自动更新；配置流量后附带 `subscription-userinfo` |
 | **节点** | 增删改、启停、拖序、按协议 / 分组 / 状态筛选、搜索、Shift 连选、批量操作与一键撤销 |
 | **分组** | 自定义策略组，改名 / 换图标 / 调顺序；`select` / `url-test` / `fallback` / `load-balance` 四种策略与健康检查参数；成员也能新建只对自己订阅生效的分组 |
+| **分流** | 自定义 Clash 规则（域名 / 网段 / 端口 / 规则集等），按「优先匹配」插在内置规则之前或「兜底匹配」插在 `MATCH` 之前；分组改名自动同步规则目标，策略失效的规则会被跳过并告警 |
 | **导入导出** | VLESS、Hysteria2、Trojan、VMess、SS 分享链接批量互转 |
 | **预览** | 三种订阅格式实时切换预览、分组统计、全文搜索、复制与下载 |
 | **体检** | 概览自动检查令牌、停用节点、重复端点、缺公钥 / SNI、跳过证书校验等问题；点「查看 N 个节点」会直接筛出、滚动定位并高亮相关节点，可立即编辑，「显示全部节点」随时恢复；订阅信息与到期天数集中展示 |
@@ -179,6 +180,7 @@ npx wrangler secret put ADMIN_TOKEN   # 16 位以上的随机字符串
                "strategy": "url-test", "url": "https://www.gstatic.com/generate_204",
                "interval": 300, "tolerance": 50 }],
   "regionOrder": { "hk": ["n_xxx"] },
+  "rules": { "position": "prepend", "custom": ["DOMAIN-SUFFIX,example.com,🌍选择节点"] },
   "nodes": [{ "id": "n_xxx", "name": "HK-01", "type": "vless", "server": "example.com",
               "port": 443, "groupId": "hk", "enabled": true, "uuid": "…", "reality": true }]
 }
@@ -200,6 +202,7 @@ npx wrangler secret put ADMIN_TOKEN   # 16 位以上的随机字符串
 - **不可见字符会被拒**：节点名、用户名、服务器地址里的零宽 / 双向控制符，写入与渲染两处都拦。
 - **多格式输出同源**：YAML、Base64、URI 三种订阅与控制台分享链接导出共用 `src/share-links.js`，且共用 `isRenderableNode` 过滤，不会出现「YAML 里没有、链接里却有」的坏节点。
 - **健康检查地址收紧**：策略组的探测 URL 只接受 HTTPS、不含空白 / 引号 / `#?`，避免拼进 YAML 后把后面的字段注释掉。
+- **分流规则只放行已知语法**：自定义规则写入与渲染共用同一套校验，只接受白名单规则类型、合法域名 / 网段 / 端口与当前存在的策略；引号、`#`、反斜杠、换行一律拒绝；策略被删除的规则在渲染时跳过，不会拖垮整份订阅。
 
 ## 🛠 本地开发
 

@@ -857,6 +857,7 @@ function emptyConfig() {
     subscription: {},
     authToken: '',
     providerBase: '',
+    rules: { position: 'prepend', custom: [] },
   }
 }
 
@@ -883,6 +884,223 @@ function validateProviderBase(value) {
     throw new HttpError(400, 'rule-providers 镜像地址需为 https:// 开头、不含空格与引号且不超过 256 个字符', 'providerBase')
   }
   return cleaned
+}
+
+/* ------------------------------------------------------------------ */
+/* routing rules (分流编辑)                                            */
+/* ------------------------------------------------------------------ */
+
+const MAX_CUSTOM_RULES = 200
+const RULE_TEXT_MAX = 256
+const RULE_POSITIONS = ['prepend', 'append']
+/* 只放行经典 Clash / Mihomo 都认识的规则类型：写进订阅的每一行都要能被客户端解析 */
+const CUSTOM_RULE_TYPES = [
+  'DOMAIN', 'DOMAIN-SUFFIX', 'DOMAIN-KEYWORD',
+  'IP-CIDR', 'IP-CIDR6', 'GEOIP', 'RULE-SET',
+  'DST-PORT', 'SRC-PORT', 'PROCESS-NAME', 'NETWORK',
+]
+const NO_RESOLVE_TYPES = new Set(['IP-CIDR', 'IP-CIDR6', 'GEOIP'])
+const BUILTIN_POLICIES = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'])
+
+/* rule-providers 的名字直接从内联的规则模板里解析：规则模板增删规则集时这里自动跟上，
+   不会出现「规则集改名后自定义规则全被判无效」的漂移。 */
+const RULE_PROVIDER_NAMES = (() => {
+  const names = new Set()
+  const end = STATIC_RULES.indexOf('\nrules:')
+  const block = end === -1 ? '' : STATIC_RULES.slice(0, end)
+  for (const match of block.matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)) names.add(match[1])
+  return names
+})()
+
+const RULE_HOST_RE = /^(?=.{1,253}$)(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\.)*[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$/
+
+function validIPv4Address(value) {
+  const parts = value.split('.')
+  if (parts.length !== 4) return false
+  return parts.every(part => /^(?:0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)
+}
+
+function validIPv6Address(value) {
+  if (!/^[0-9A-Fa-f:]+$/.test(value)) return false
+  const gap = value.indexOf('::')
+  if (gap !== -1 && value.indexOf('::', gap + 1) !== -1) return false
+  const sides = gap === -1 ? [value] : [value.slice(0, gap), value.slice(gap + 2)]
+  let groups = 0
+  for (const side of sides) {
+    if (!side) continue
+    for (const group of side.split(':')) {
+      if (!/^[0-9A-Fa-f]{1,4}$/.test(group)) return false
+      groups += 1
+    }
+  }
+  return gap === -1 ? groups === 8 : groups < 8
+}
+
+function validCidr(value, family) {
+  const slash = value.indexOf('/')
+  if (slash === -1 || value.indexOf('/', slash + 1) !== -1) return false
+  const address = value.slice(0, slash)
+  const prefix = value.slice(slash + 1)
+  if (!/^(?:0|[1-9]\d{0,2})$/.test(prefix)) return false
+  if (Number(prefix) > (family === 6 ? 128 : 32)) return false
+  return family === 6 ? validIPv6Address(address) : validIPv4Address(address)
+}
+
+function validPortRange(value) {
+  const parts = value.split('-')
+  if (parts.length > 2) return false
+  for (const part of parts) {
+    if (!/^[1-9]\d{0,4}$/.test(part) || Number(part) > 65535) return false
+  }
+  return parts.length === 1 || Number(parts[0]) <= Number(parts[1])
+}
+
+function isValidPolicyName(policy) {
+  if (typeof policy !== 'string') return false
+  if (!policy || policy.length > GROUP_NAME_MAX) return false
+  if (policy !== policy.trim()) return false
+  if (/[\u0000-\u001f\u007f"'#\\,]/.test(policy) || FORMAT_CHARS_RE.test(policy)) return false
+  return true
+}
+
+/* 单条自定义规则的语法校验：读路径、写路径与渲染路径共用同一份逻辑。
+   policyNames 传 null 时只校验语法；传 Set 时同时要求策略当前存在。
+   返回 { rule } 或 { error }。 */
+function checkCustomRule(raw, policyNames) {
+  if (typeof raw !== 'string') return { error: '规则必须是文本' }
+  const text = raw.trim()
+  if (!text) return { error: '规则不能为空' }
+  if (text.length > RULE_TEXT_MAX) return { error: `规则不能超过 ${RULE_TEXT_MAX} 个字符` }
+  if (/[\u0000-\u001f\u007f]/.test(text) || FORMAT_CHARS_RE.test(text)) {
+    return { error: '规则不能包含换行、控制字符或不可见字符' }
+  }
+  if (/["'#\\]/.test(text)) return { error: '规则不能包含引号、井号或反斜杠' }
+  const parts = text.split(',').map(part => part.trim())
+  if (parts.some(part => !part)) return { error: '格式应为 类型,匹配内容,策略，字段不能为空' }
+  const type = parts[0].toUpperCase()
+  if (!CUSTOM_RULE_TYPES.includes(type)) return { error: `不支持的规则类型「${parts[0]}」` }
+  if (parts.length < 3 || parts.length > 4) return { error: '格式应为 类型,匹配内容,策略（可选 no-resolve）' }
+  let noResolve = false
+  if (parts.length === 4) {
+    if (parts[3].toLowerCase() !== 'no-resolve') return { error: '第四个字段只能是 no-resolve' }
+    if (!NO_RESOLVE_TYPES.has(type)) return { error: `${type} 规则不支持 no-resolve` }
+    noResolve = true
+  }
+  let payload = parts[1]
+  if (type === 'DOMAIN' || type === 'DOMAIN-SUFFIX') {
+    payload = payload.toLowerCase()
+    if (!RULE_HOST_RE.test(payload)) return { error: '域名格式不正确，例如 example.com' }
+  } else if (type === 'DOMAIN-KEYWORD') {
+    payload = payload.toLowerCase()
+    if (!/^[a-z0-9._-]{1,64}$/.test(payload)) return { error: '域名关键字只能包含字母、数字、点、连字符与下划线' }
+  } else if (type === 'IP-CIDR') {
+    if (!validCidr(payload, 4)) return { error: 'IPv4 网段格式不正确，例如 1.2.3.0/24' }
+  } else if (type === 'IP-CIDR6') {
+    if (!validCidr(payload, 6)) return { error: 'IPv6 网段格式不正确，例如 2001:db8::/32' }
+  } else if (type === 'GEOIP') {
+    payload = payload.toUpperCase()
+    if (!(payload === 'LAN' || /^[A-Z]{2}$/.test(payload))) return { error: 'GEOIP 需填写两位国家/地区代码或 LAN' }
+  } else if (type === 'RULE-SET') {
+    if (!RULE_PROVIDER_NAMES.has(payload)) {
+      return { error: `规则集「${payload}」不存在，可用：${[...RULE_PROVIDER_NAMES].join(' / ')}` }
+    }
+  } else if (type === 'DST-PORT' || type === 'SRC-PORT') {
+    if (!validPortRange(payload)) return { error: '端口需为 1–65535 的数字或范围，例如 443 或 8000-9000' }
+  } else if (type === 'PROCESS-NAME') {
+    if (!/^[^,\u0000-\u001f\u007f"'#\\]{1,64}$/.test(payload)) return { error: '进程名不能超过 64 个字符，且不能包含逗号' }
+  } else if (type === 'NETWORK') {
+    payload = payload.toLowerCase()
+    if (payload !== 'tcp' && payload !== 'udp') return { error: 'NETWORK 只能填 tcp 或 udp' }
+  }
+  const policy = parts[2]
+  if (!isValidPolicyName(policy)) return { error: '策略名称格式不正确' }
+  if (policyNames && !policyNames.has(policy)) {
+    return { error: `策略「${policy}」不存在，请先在分组管理中创建，或改选其他策略` }
+  }
+  return { rule: [type, payload, policy].concat(noResolve ? ['no-resolve'] : []).join(',') }
+}
+
+/* 读路径宽松：未知位置回落 prepend，语法坏掉的规则逐条丢弃，去重、截断，绝不抛错。
+   这里刻意不校验策略是否存在 —— 分组改名 / 删除后规则先保留，渲染时再跳过，
+   避免一次无关的保存把用户写好的规则悄悄清掉。 */
+function sanitizeRules(input) {
+  const out = { position: 'prepend', custom: [] }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return out
+  if (RULE_POSITIONS.includes(input.position)) out.position = input.position
+  if (!Array.isArray(input.custom)) return out
+  const seen = new Set()
+  for (const raw of input.custom) {
+    if (out.custom.length >= MAX_CUSTOM_RULES) break
+    const checked = checkCustomRule(raw, null)
+    if (checked.error || seen.has(checked.rule)) continue
+    seen.add(checked.rule)
+    out.custom.push(checked.rule)
+  }
+  return out
+}
+
+/* 写路径严格：任何一条不合法都整单 400 并指出第几条；策略必须指向当前存在的
+   内置策略或策略组，避免写进订阅后客户端因为 proxy not found 整份配置报错。 */
+function validateRules(value, config) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, '分流规则数据格式不正确', 'customRules')
+  }
+  const position = value.position === undefined ? 'prepend' : value.position
+  if (!RULE_POSITIONS.includes(position)) {
+    throw new HttpError(400, '生效位置只能是优先匹配或兜底匹配', 'rulesPosition')
+  }
+  if (value.custom !== undefined && !Array.isArray(value.custom)) {
+    throw new HttpError(400, '自定义规则必须是列表', 'customRules')
+  }
+  const rawList = value.custom || []
+  if (rawList.length > MAX_CUSTOM_RULES) {
+    throw new HttpError(400, `自定义规则不能超过 ${MAX_CUSTOM_RULES} 条`, 'customRules')
+  }
+  const policyNames = new Set(BUILTIN_POLICIES)
+  policyGroupNames(config).forEach(name => policyNames.add(name))
+  const out = []
+  const seen = new Set()
+  rawList.forEach((raw, index) => {
+    const checked = checkCustomRule(raw, policyNames)
+    if (checked.error) throw new HttpError(400, `第 ${index + 1} 条规则：${checked.error}`, 'customRules')
+    if (seen.has(checked.rule)) throw new HttpError(400, `第 ${index + 1} 条规则与前面的规则重复`, 'customRules')
+    seen.add(checked.rule)
+    out.push(checked.rule)
+  })
+  return { position, custom: out }
+}
+
+/* 渲染时再筛一次：语法坏掉或策略已不存在的规则直接跳过，
+   一份订阅不会因为某条自定义规则引用了一个被删掉的分组而整份解析失败。 */
+function renderableCustomRules(config) {
+  const rules = sanitizeRules(config.rules)
+  if (!rules.custom.length) return []
+  const policyNames = new Set(BUILTIN_POLICIES)
+  policyGroupNames(config).forEach(name => policyNames.add(name))
+  return rules.custom.filter(rule => policyNames.has(rule.split(',')[2]))
+}
+
+/* 把自定义规则插进静态规则模板：prepend 紧跟 rules: 之后（优先匹配），
+   append 插在末尾 MATCH 之前（兜底）。没有自定义规则时原样返回，
+   保证未使用该功能的实例升级前后 YAML 逐字一致。 */
+function composeRules(config) {
+  const base = sanitizeProviderBase(config.providerBase) || PROVIDER_BASE_DEFAULT
+  const text = base === PROVIDER_BASE_DEFAULT
+    ? STATIC_RULES.trim()
+    : STATIC_RULES.trim().split(PROVIDER_BASE_DEFAULT).join(base)
+  const custom = renderableCustomRules(config)
+  if (!custom.length) return text
+  const lines = custom.map(rule => `  - ${rule}`).join('\n')
+  const rules = sanitizeRules(config.rules)
+  if (rules.position === 'append') {
+    const anchor = text.lastIndexOf('\n  - MATCH,')
+    if (anchor === -1) return `${text}\n${lines}`
+    return `${text.slice(0, anchor)}\n${lines}${text.slice(anchor)}`
+  }
+  const header = /\nrules:\n/.exec(text)
+  if (!header) return `${text}\n${lines}`
+  const insertAt = header.index + header[0].length
+  return `${text.slice(0, insertAt)}${lines}\n${text.slice(insertAt)}`
 }
 
 function sanitizeDefaults(input) {
@@ -1298,6 +1516,7 @@ async function readConfig(env, options = {}) {
         subscription: sanitizeSubscription(parsed.subscription),
         authToken: storedAuthToken(parsed),
         providerBase: sanitizeProviderBase(parsed.providerBase),
+        rules: sanitizeRules(parsed.rules),
       },
       readonly: false,
       corrupted: false,
@@ -2279,6 +2498,10 @@ async function apiSave(request, url, env, principal) {
   const providerBase = body.providerBase !== undefined
     ? validateProviderBase(body.providerBase)
     : sanitizeProviderBase(current.config.providerBase)
+  // 未提交 rules 时沿用当前配置：旧版前端 / 只改节点的保存不会清空分流规则
+  const rules = body.rules !== undefined
+    ? validateRules(body.rules, { groups })
+    : sanitizeRules(current.config.rules)
   const regionOrder = reconcileRegionOrder(
     body.regionOrder !== undefined ? body.regionOrder : current.config.regionOrder,
     nodes,
@@ -2308,6 +2531,7 @@ async function apiSave(request, url, env, principal) {
     regionOrder,
     subscription,
     providerBase,
+    rules,
     authToken,
   }
   await writeConfig(env, next)
@@ -2423,6 +2647,9 @@ async function buildMeta(url, result, env, principal, personal) {
     subUrl: subToken ? `${url.origin}/?token=${encodeURIComponent(subToken)}` : null,
     // 前端据此渲染格式切换，不必再维护一份可能漂移的格式表
     subFormats: SUB_FORMATS.slice(),
+    // 分流编辑：可用规则集名单与自定义规则上限由 Worker 下发，避免前端写死后与规则模板漂移
+    ruleProviders: [...RULE_PROVIDER_NAMES],
+    maxCustomRules: MAX_CUSTOM_RULES,
     authType: principal ? principal.kind : null,
     username: principal ? principal.username : null,
     userId: principal && principal.userId ? principal.userId : null,
@@ -2728,11 +2955,9 @@ function buildYaml(config) {
   const groups = buildProxyGroups({ ...config, nodes: renderable }).map(groupToYaml).join('\n')
   const proxySection = renderable.length ? ['proxies:', proxies] : ['proxies: []']
 
-  // rule-providers 镜像：只替换固定的规则集前缀，未配置时保持默认 CDN
-  const base = sanitizeProviderBase(config.providerBase) || PROVIDER_BASE_DEFAULT
-  const rules = base === PROVIDER_BASE_DEFAULT
-    ? STATIC_RULES.trim()
-    : STATIC_RULES.trim().split(PROVIDER_BASE_DEFAULT).join(base)
+  // rule-providers 镜像 + 自定义分流规则：镜像只替换规则集前缀，自定义规则插在
+  // rules 段最前面或 MATCH 之前；没有自定义规则时输出与旧版逐字一致
+  const rules = composeRules(config)
 
   return [
     header,
